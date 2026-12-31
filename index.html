@@ -166,9 +166,9 @@
   <div class="settings-drawer" id="settingsDrawer">
     <label>Groq API Key (хранится только в вашем браузере)</label>
     <input type="password" id="apiKeyInput" placeholder="gsk_..." />
-    <label>Модель Vision / Текст</label>
+    <label>Модель для фото (Vision)</label>
     <select id="modelSelect">
-      <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Vision + Текст)</option>
+      <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Vision)</option>
       <option value="meta-models/muse-spark-open">meta-models/muse-spark-open</option>
     </select>
   </div>
@@ -483,26 +483,38 @@
     return c;
   }
 
-  async function callGroq(messages, maxTokens = 650) {
+  // Умный вызов Groq:
+  // 1) Для фото (isVision=true) использует Vision-модель и экономит output-токены (max 320), чтобы не пробить лимит 1000 OTPM.
+  // 2) Для текста (диета, замена блюда) использует сверхбыструю модель llama-3.1-8b-instant с огромным бесплатным лимитом.
+  // 3) При 429 ошибке автоматически ждёт 5.5 секунд и повторяет запрос сам.
+  async function callGroq(messages, maxTokens = 320, isVision = false, retryCount = 0) {
     const apiKey = apiKeyInput.value.trim();
     if (!apiKey) {
       document.getElementById('settingsDrawer').classList.add('open');
       throw new Error('Вставьте Groq API ключ в настройках сверху!');
     }
     const url = ["https:/", "api.groq.com", "openai", "v1", "chat", "completions"].join("/");
+    const chosenModel = isVision ? modelSelect.value : "llama-3.1-8b-instant";
+
     const res = await fetch(url, {
       method: "POST",
       headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: modelSelect.value,
+        model: chosenModel,
         messages: messages,
-        temperature: 0.25,
+        temperature: 0.2,
         max_tokens: maxTokens,
         response_format: { type: "json_object" }
       })
     });
     const data = await res.json();
-    if (data.error) throw new Error(data.error.message);
+    if (data.error) {
+      if (res.status === 429 && retryCount < 1) {
+        await new Promise(r => setTimeout(r, 5500));
+        return callGroq(messages, maxTokens, isVision, retryCount + 1);
+      }
+      throw new Error(data.error.message);
+    }
     let raw = (data.choices[0].message.content || "{}").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
     return JSON.parse(raw);
   }
@@ -528,7 +540,7 @@
       const parsed = await callGroq([{
         role: "user",
         content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: img } }]
-      }], 450);
+      }], 320, true);
 
       scannedFoods = (parsed.items || []).map(it => ({
         name: it.name || 'Продукт',
@@ -627,7 +639,7 @@
       stopAllStreams();
 
       let sendUrl = currentUrl;
-      let prompt = `Analyze full-body silhouette photo (height ${userProfile.height}cm, weight ${userProfile.weight}kg). Detect gender ("male" or "female"), estimate body proportions/focus zones, and give 3-4 exercises. Reply ONLY JSON in Russian: {"gender":"female","summary":"оценка формы и осанки","focus_zones":["зона 1","зона 2"],"exercises":[{"name":"упражнение","sets":"3x15","why":"зачем"}]}`;
+      let prompt = `Analyze full-body silhouette photo (height ${userProfile.height}cm, weight ${userProfile.weight}kg). Detect gender ("male" or "female"), estimate body proportions/focus zones, and give 3 short exercises. Keep text concise. Reply ONLY JSON in Russian: {"gender":"female","summary":"краткая оценка формы","focus_zones":["зона 1","зона 2"],"exercises":[{"name":"упражнение","sets":"3x15","why":"кратко зачем"}]}`;
 
       if (prevUrl) {
         const prevImg = new Image();
@@ -638,13 +650,13 @@
         ctx.drawImage(prevImg, 0, 0, 384, 512);
         ctx.drawImage(currentCanvas, 384, 0, 384, 512);
         sendUrl = combo.toDataURL('image/jpeg', 0.75);
-        prompt = `Compare BEFORE (left) and AFTER (right) silhouette photos (height ${userProfile.height}cm, weight ${userProfile.weight}kg). Detect gender ("male" or "female"), describe visual progress encouragingly, and give 3-4 targeted exercises. Reply ONLY JSON in Russian: {"gender":"female","summary":"сравнение прогресса","focus_zones":["зона 1"],"exercises":[{"name":"упражнение","sets":"3x15","why":"зачем"}]}`;
+        prompt = `Compare BEFORE (left) and AFTER (right) silhouette photos (height ${userProfile.height}cm, weight ${userProfile.weight}kg). Detect gender ("male" or "female"), describe visual progress concisely, and give 3 exercises. Reply ONLY JSON in Russian: {"gender":"female","summary":"сравнение прогресса","focus_zones":["зона 1"],"exercises":[{"name":"упражнение","sets":"3x15","why":"кратко зачем"}]}`;
       }
 
       const parsed = await callGroq([{
         role: "user",
         content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: sendUrl } }]
-      }], 550);
+      }], 320, true);
 
       localStorage.setItem('nv_prev_body', currentUrl);
       userProfile.gender = parsed.gender === 'male' ? 'male' : 'female';
@@ -682,12 +694,12 @@
       stopAllStreams();
       document.getElementById('labsCamBox').style.display = 'none';
 
-      const prompt = 'Read ANY medical lab report or health document image. Extract any out-of-range markers or weak points relevant to nutrition and weight loss. Do NOT diagnose. Reply ONLY JSON in Russian: {"issues":["повышена глюкоза","низкий ферритин"],"diet_adjustments":["больше железа и белка","меньше быстрых углеводов"]}';
+      const prompt = 'Read ANY medical lab report image. Extract ONLY out-of-range markers or weak points relevant to weight loss. Do NOT diagnose. Keep concise. Reply ONLY JSON in Russian: {"issues":["отклонение 1"],"diet_adjustments":["совет по питанию 1"]}';
 
       const parsed = await callGroq([{
         role: "user",
         content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: img } }]
-      }], 450);
+      }], 300, true);
 
       userProfile.labIssues = parsed.issues || ['Отклонений не найдено'];
       userProfile.lastLabsDate = Date.now();
@@ -725,12 +737,12 @@
 
     try {
       st.textContent = 'Составляем меню: Дни 1–3 из 6...';
-      const p1 = `Create 3-day weight loss meal plan (days 1,2,3) for ${userProfile.gender}, ${userProfile.height}cm, ${userProfile.weight}kg, target ${targetKcal} kcal/day. ${labsNote} Keep JSON ultra-compact. Reply ONLY JSON: {"days":[{"day":1,"meals":[{"type":"Завтрак","name":"название на русском","ing":"ингредиенты с граммами","kcal":400,"img_en":"short english food photo prompt"}]}]}`;
-      const res1 = await callGroq([{ role: "user", content: p1 }], 1100);
+      const p1 = `Create 3-day weight loss meal plan (days 1,2,3) for ${userProfile.gender}, ${userProfile.height}cm, ${userProfile.weight}kg, target ${targetKcal} kcal/day (3 meals per day: Завтрак, Обед, Ужин). ${labsNote} Reply ONLY JSON: {"days":[{"day":1,"meals":[{"type":"Завтрак","name":"название на русском","ing":"ингредиенты с граммами","kcal":400,"img_en":"english dish photo prompt"}]}]}`;
+      const res1 = await callGroq([{ role: "user", content: p1 }], 1200, false);
 
       st.textContent = 'Составляем меню: Дни 4–6 из 6...';
-      const p2 = `Create 3-day weight loss meal plan (days 4,5,6) different from days 1-3, target ${targetKcal} kcal/day. ${labsNote} Keep JSON ultra-compact. Reply ONLY JSON: {"days":[{"day":4,"meals":[{"type":"Завтрак","name":"название на русском","ing":"ингредиенты с граммами","kcal":400,"img_en":"short english food photo prompt"}]}]}`;
-      const res2 = await callGroq([{ role: "user", content: p2 }], 1100);
+      const p2 = `Create 3-day weight loss meal plan (days 4,5,6) different from days 1-3, target ${targetKcal} kcal/day (3 meals per day: Завтрак, Обед, Ужин). ${labsNote} Reply ONLY JSON: {"days":[{"day":4,"meals":[{"type":"Завтрак","name":"название на русском","ing":"ингредиенты с граммами","kcal":400,"img_en":"english dish photo prompt"}]}]}`;
+      const res2 = await callGroq([{ role: "user", content: p2 }], 1200, false);
 
       const allDays = [...(res1.days || []), ...(res2.days || [])];
       if (!allDays.length) throw new Error('Не удалось получить дни рациона');
@@ -762,7 +774,7 @@
 
     try {
       const prompt = `Replace meal "${meal.name}" (${meal.kcal} kcal, ${meal.type}) with ONE new dish (${rule}). Reply ONLY JSON in Russian: {"type":"${meal.type}","name":"новое название","ing":"ингредиенты с граммами","kcal":${meal.kcal},"img_en":"short english food photo prompt"}`;
-      const newMeal = await callGroq([{ role: "user", content: prompt }], 250);
+      const newMeal = await callGroq([{ role: "user", content: prompt }], 250, false);
       dietPlan.days[dayIdx].meals[mealIdx] = newMeal;
       localStorage.setItem('nv_diet_plan', JSON.stringify(dietPlan));
       st.textContent = 'Блюдо заменено!';
