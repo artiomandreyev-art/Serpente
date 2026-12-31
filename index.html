@@ -167,8 +167,13 @@
     <label>Groq API Key (хранится только в вашем браузере)</label>
     <input type="password" id="apiKeyInput" placeholder="gsk_..." />
     <label>Модель для фото (Vision)</label>
-    <select id="modelSelect">
+    <select id="visionModelSelect">
       <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Vision)</option>
+      <option value="meta-models/muse-spark-open">meta-models/muse-spark-open</option>
+    </select>
+    <label>Модель для текста и диеты</label>
+    <select id="textModelSelect">
+      <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Универсальная)</option>
       <option value="meta-models/muse-spark-open">meta-models/muse-spark-open</option>
     </select>
   </div>
@@ -355,14 +360,63 @@
   let dietPlan = JSON.parse(localStorage.getItem('nv_diet_plan') || 'null');
 
   const apiKeyInput = document.getElementById('apiKeyInput');
-  const modelSelect = document.getElementById('modelSelect');
+  const visionModelSelect = document.getElementById('visionModelSelect');
+  const textModelSelect = document.getElementById('textModelSelect');
 
   if (localStorage.getItem('groq_test_key')) {
     apiKeyInput.value = localStorage.getItem('groq_test_key');
+    syncAvailableModels(apiKeyInput.value.trim());
   }
   apiKeyInput.addEventListener('change', () => {
-    localStorage.setItem('groq_test_key', apiKeyInput.value.trim());
+    const k = apiKeyInput.value.trim();
+    localStorage.setItem('groq_test_key', k);
+    if (k) syncAvailableModels(k);
   });
+
+  async function syncAvailableModels(apiKey) {
+    try {
+      const modelsUrl = ["https:/", "api.groq.com", "openai", "v1", "models"].join("/");
+      const res = await fetch(modelsUrl, { headers: { "Authorization": "Bearer " + apiKey } });
+      const data = await res.json();
+      if (!data || !Array.isArray(data.data)) return;
+
+      const activeIds = data.data
+        .map(m => m.id)
+        .filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("orpheus") && !id.includes("playai"));
+
+      if (!activeIds.length) return;
+
+      const prevText = textModelSelect.value;
+      textModelSelect.innerHTML = "";
+      activeIds.forEach(id => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = id;
+        textModelSelect.appendChild(opt);
+      });
+      if (activeIds.includes(prevText)) {
+        textModelSelect.value = prevText;
+      } else {
+        const fastModel = activeIds.find(id => id.includes("8b") || id.includes("20b") || id.includes("instant")) || activeIds[0];
+        textModelSelect.value = fastModel;
+      }
+
+      const prevVis = visionModelSelect.value;
+      visionModelSelect.innerHTML = "";
+      activeIds.forEach(id => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = id;
+        visionModelSelect.appendChild(opt);
+      });
+      if (activeIds.includes(prevVis)) {
+        visionModelSelect.value = prevVis;
+      } else {
+        const visModel = activeIds.find(id => id.includes("qwen") || id.includes("vision") || id.includes("muse")) || activeIds[0];
+        visionModelSelect.value = visModel;
+      }
+    } catch (e) {}
+  }
 
   document.getElementById('inHeight').value = userProfile.height;
   document.getElementById('inWeight').value = userProfile.weight;
@@ -483,10 +537,6 @@
     return c;
   }
 
-  // Умный вызов Groq:
-  // 1) Для фото (isVision=true) использует Vision-модель и экономит output-токены (max 320), чтобы не пробить лимит 1000 OTPM.
-  // 2) Для текста (диета, замена блюда) использует сверхбыструю модель llama-3.1-8b-instant с огромным бесплатным лимитом.
-  // 3) При 429 ошибке автоматически ждёт 5.5 секунд и повторяет запрос сам.
   async function callGroq(messages, maxTokens = 320, isVision = false, retryCount = 0) {
     const apiKey = apiKeyInput.value.trim();
     if (!apiKey) {
@@ -494,7 +544,7 @@
       throw new Error('Вставьте Groq API ключ в настройках сверху!');
     }
     const url = ["https:/", "api.groq.com", "openai", "v1", "chat", "completions"].join("/");
-    const chosenModel = isVision ? modelSelect.value : "llama-3.1-8b-instant";
+    const chosenModel = isVision ? visionModelSelect.value : textModelSelect.value;
 
     const res = await fetch(url, {
       method: "POST",
@@ -509,8 +559,8 @@
     });
     const data = await res.json();
     if (data.error) {
-      if (res.status === 429 && retryCount < 1) {
-        await new Promise(r => setTimeout(r, 5500));
+      if (res.status === 429 && retryCount < 2) {
+        await new Promise(r => setTimeout(r, 6500));
         return callGroq(messages, maxTokens, isVision, retryCount + 1);
       }
       throw new Error(data.error.message);
@@ -733,18 +783,31 @@
 
     const targetKcal = calcTargetCalories();
     const labsNote = (userProfile.labIssues && userProfile.labIssues.length)
-      ? `Account for health notes: ${userProfile.labIssues.join(', ')}.` : '';
+      ? `Note: ${userProfile.labIssues.join(', ')}.` : '';
+
+    const allDays = [];
 
     try {
-      st.textContent = 'Составляем меню: Дни 1–3 из 6...';
-      const p1 = `Create 3-day weight loss meal plan (days 1,2,3) for ${userProfile.gender}, ${userProfile.height}cm, ${userProfile.weight}kg, target ${targetKcal} kcal/day (3 meals per day: Завтрак, Обед, Ужин). ${labsNote} Reply ONLY JSON: {"days":[{"day":1,"meals":[{"type":"Завтрак","name":"название на русском","ing":"ингредиенты с граммами","kcal":400,"img_en":"english dish photo prompt"}]}]}`;
-      const res1 = await callGroq([{ role: "user", content: p1 }], 1200, false);
+      const batches = [
+        { label: "Дни 1–2 из 6", nums: "1, 2" },
+        { label: "Дни 3–4 из 6", nums: "3, 4" },
+        { label: "Дни 5–6 из 6", nums: "5, 6" }
+      ];
 
-      st.textContent = 'Составляем меню: Дни 4–6 из 6...';
-      const p2 = `Create 3-day weight loss meal plan (days 4,5,6) different from days 1-3, target ${targetKcal} kcal/day (3 meals per day: Завтрак, Обед, Ужин). ${labsNote} Reply ONLY JSON: {"days":[{"day":4,"meals":[{"type":"Завтрак","name":"название на русском","ing":"ингредиенты с граммами","kcal":400,"img_en":"english dish photo prompt"}]}]}`;
-      const res2 = await callGroq([{ role: "user", content: p2 }], 1200, false);
+      for (let i = 0; i < batches.length; i++) {
+        const b = batches[i];
+        st.textContent = `Составляем меню: ${b.label}...`;
+        const prompt = `Create 2-day diet (days ${b.nums}) for ${userProfile.gender}, ${targetKcal} kcal/day (3 meals: Завтрак, Обед, Ужин). ${labsNote} Ultra-brief JSON only: {"days":[{"day":1,"meals":[{"type":"Завтрак","name":"блюдо","ing":"состав с граммами","kcal":400,"img_en":"english food prompt"}]}]}`;
+        const res = await callGroq([{ role: "user", content: prompt }], 480, false);
+        if (res && Array.isArray(res.days)) {
+          allDays.push(...res.days);
+        }
+        if (i < batches.length - 1) {
+          st.textContent = `Пауза 6 сек для лимита бесплатного API (${b.label} готовы)...`;
+          await new Promise(r => setTimeout(r, 6000));
+        }
+      }
 
-      const allDays = [...(res1.days || []), ...(res2.days || [])];
       if (!allDays.length) throw new Error('Не удалось получить дни рациона');
 
       dietPlan = { kcal: targetKcal, days: allDays };
@@ -774,7 +837,7 @@
 
     try {
       const prompt = `Replace meal "${meal.name}" (${meal.kcal} kcal, ${meal.type}) with ONE new dish (${rule}). Reply ONLY JSON in Russian: {"type":"${meal.type}","name":"новое название","ing":"ингредиенты с граммами","kcal":${meal.kcal},"img_en":"short english food photo prompt"}`;
-      const newMeal = await callGroq([{ role: "user", content: prompt }], 250, false);
+      const newMeal = await callGroq([{ role: "user", content: prompt }], 220, false);
       dietPlan.days[dayIdx].meals[mealIdx] = newMeal;
       localStorage.setItem('nv_diet_plan', JSON.stringify(dietPlan));
       st.textContent = 'Блюдо заменено!';
