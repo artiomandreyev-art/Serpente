@@ -419,7 +419,7 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
  </div>
  <div class="card">
   <div class="card-hd">Внешний вид и язык</div>
-  <div class="field"><label>Язык</label><select id="language" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="it" disabled>Italiano — in preparazione</option></select></div>
+  <div class="field"><label>Язык</label><select id="language" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="it">Italiano</option></select></div>
   <button class="btn btn-soft" onclick="toggleTheme()">Переключить светлую / тёмную тему</button>
  </div>
  <div class="card">
@@ -436,6 +436,7 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
   </div>
 </div>
 
+<div id="bottomLanguage" style="position:fixed;right:10px;bottom:calc(67px + env(safe-area-inset-bottom));z-index:41;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:4px 7px;box-shadow:0 2px 10px rgba(0,0,0,.08);font-size:11px"><button type="button" onclick="setLanguage('ru')" style="border:0;background:transparent;font-weight:800;padding:3px 5px">RU</button><span style="color:var(--muted)">|</span><button type="button" onclick="setLanguage('it')" style="border:0;background:transparent;font-weight:800;padding:3px 5px">IT</button></div>
 <nav class="nav">
  <button class="active" id="nv-home" onclick="goTab('home')"><span class="ic">⌂</span><span>Home</span></button>
  <button id="nv-plate" onclick="goTab('plate')"><span class="ic">🍽️</span><span>Food</span></button>
@@ -450,37 +451,49 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
 // ==================== ВСТРОЕННАЯ ДИЕТОЛОГИЧЕСКАЯ БАЗА БЛЮД (0 ТОКЕНОВ) ====================
 const MEAL_DB = {
   breakfast: [
-    { name: "Овсянка на воде с ягодами и орехами", baseG: 250, k100: 145, ing: "Овсяные хлопья, черника, грецкий орех, корица", tag: "digest" },
-    { name: "Омлет из 3 яиц со шпинатом и томатами", baseG: 230, k100: 155, ing: "Яйца куриные, свежий шпинат, помидоры черри, зелень", tag: "lowcarb" },
-    { name: "Творог 5% с яблоком и семенами льна", baseG: 220, k100: 150, ing: "Творог рассыпчатый, зелёное яблоко, семена льна", tag: "iron" },
-    { name: "Гречневая каша с яйцом пашот и авокадо", baseG: 240, k100: 160, ing: "Гречка отварная, яйцо пашот, ломтики авокадо", tag: "iron" },
-    { name: "Сырники запечённые с натуральным йогуртом", baseG: 200, k100: 175, ing: "Творог, рисовая мука, яйцо, греческий йогурт 2%", tag: "balanced" },
-    { name: "Цельнозерновой тост с лососем и огурцом", baseG: 180, k100: 195, ing: "Хлеб ржаной, слабосолёный лосось, творожный сыр, огурец", tag: "balanced" }
+    {name:"Овсянка на воде с ягодами и орехами",tag:"digest",ingredients:[["Овсяные хлопья",55,389,16.9,6.9,66.3],["Черника",80,57,0.7,0.3,14.5],["Грецкий орех",15,654,15.2,65.2,13.7],["Вода",100,0,0,0,0]]},
+    {name:"Омлет из 3 яиц со шпинатом и томатами",tag:"lowcarb",ingredients:[["Яйца",150,143,12.6,9.5,0.7],["Шпинат",40,23,2.9,0.4,3.6],["Помидоры черри",35,18,0.9,0.2,3.9],["Оливковое масло",5,884,0,100,0]]},
+    {name:"Творог 5% с яблоком и семенами льна",tag:"iron",ingredients:[["Творог 5%",150,121,17,5,1.8],["Яблоко",55,52,0.3,0.2,13.8],["Семена льна",15,534,18.3,42.2,28.9]]},
+    {name:"Гречневая каша с яйцом пашот и авокадо",tag:"iron",ingredients:[["Гречка варёная",145,92,3.4,0.6,19.9],["Яйцо",50,143,12.6,9.5,0.7],["Авокадо",45,160,2,14.7,8.5]]},
+    {name:"Сырники запечённые с натуральным йогуртом",tag:"balanced",ingredients:[["Творог 5%",120,121,17,5,1.8],["Рисовая мука",25,366,6,1.4,80],["Яйцо",25,143,12.6,9.5,0.7],["Йогурт греческий 2%",50,73,9.9,2,3.9]]},
+    {name:"Цельнозерновой тост с лососем и огурцом",tag:"balanced",ingredients:[["Хлеб ржаной",65,259,8.5,3.3,48.3],["Лосось",55,208,20.4,13.4,0],["Творожный сыр",25,235,6,22,4],["Огурец",35,15,0.7,0.1,3.6]]}
   ],
   snack: [
-    { name: "Греческий йогурт с горстью миндаля", baseG: 160, k100: 140, ing: "Йогурт без сахара 2%, сырой миндаль 15г", tag: "lowcarb" },
-    { name: "Зелёное яблоко и ломтик твёрдого сыра", baseG: 170, k100: 130, ing: "Яблоко свежее, сыр лёгкий 30г", tag: "balanced" },
-    { name: "Кефир 1% с отрубями и ягодами", baseG: 220, k100: 95, ing: "Кефир, овсяные отруби, малина", tag: "digest" },
-    { name: "Хумус с морковными и огуречными палочками", baseG: 180, k100: 125, ing: "Хумус классический 60г, свежая морковь и огурец", tag: "iron" },
-    { name: "Творожный мусс с какао без сахара", baseG: 150, k100: 135, ing: "Мягкий творог 0%, натуральный какао-порошок", tag: "lowcarb" }
+    {name:"Греческий йогурт с горстью миндаля",tag:"lowcarb",ingredients:[["Йогурт греческий 2%",145,73,9.9,2,3.9],["Миндаль",15,579,21.2,49.9,21.6]]},
+    {name:"Зелёное яблоко и ломтик твёрдого сыра",tag:"balanced",ingredients:[["Яблоко",130,52,0.3,0.2,13.8],["Сыр твёрдый",40,356,25,27,2]]},
+    {name:"Кефир 1% с отрубями и ягодами",tag:"digest",ingredients:[["Кефир 1%",170,41,3,1,4],["Овсяные отруби",20,246,17.3,7,66.2],["Малина",40,52,1.2,0.7,11.9]]},
+    {name:"Хумус с морковными и огуречными палочками",tag:"iron",ingredients:[["Хумус",60,166,7.9,9.6,14.3],["Морковь",60,41,0.9,0.2,9.6],["Огурец",60,15,0.7,0.1,3.6]]},
+    {name:"Творожный мусс с какао без сахара",tag:"lowcarb",ingredients:[["Творог 0%",130,72,12.4,0.3,3.3],["Какао без сахара",8,228,19.6,13.7,57.9],["Йогурт натуральный",30,61,3.5,3.3,4.7]]}
   ],
   lunch: [
-    { name: "Куриная грудка на гриле с бурым рисом и салатом", baseG: 360, k100: 145, ing: "Филе курицы, бурый рис, огурец, помидор, оливковое масло", tag: "balanced" },
-    { name: "Индейка тушёная с гречкой и брокколи на пару", baseG: 370, k100: 140, ing: "Филе индейки, гречневая крупа, соцветия брокколи", tag: "iron" },
-    { name: "Запечённая треска с картофелем и стручковой фасолью", baseG: 380, k100: 130, ing: "Филе трески, молодой картофель, зелёная фасоль", tag: "digest" },
-    { name: "Говядина постная с киноа и печёными овощами", baseG: 350, k100: 155, ing: "Говяжья вырезка, крупа киноа, кабачок, перец болгарский", tag: "iron" },
-    { name: "Суп-пюре из чечевицы и фрикадельки из индейки", baseG: 400, k100: 125, ing: "Красная чечевица, морковь, фарш индейки, зелень", tag: "digest" },
-    { name: "Паста из твёрдых сортов с курицей и томатами", baseG: 340, k100: 155, ing: "Паста ц/з, куриное филе, томаты в собственном соку, базилик", tag: "balanced" }
+    {name:"Куриная грудка на гриле с бурым рисом и салатом",tag:"balanced",ingredients:[["Куриная грудка готовая",130,165,31,3.6,0],["Рис бурый варёный",150,123,2.7,1,25.6],["Огурец",35,15,0.7,0.1,3.6],["Помидор",35,18,0.9,0.2,3.9],["Оливковое масло",10,884,0,100,0]]},
+    {name:"Индейка тушёная с гречкой и брокколи на пару",tag:"iron",ingredients:[["Индейка готовая",130,150,29,2.1,0],["Гречка варёная",150,92,3.4,0.6,19.9],["Брокколи",90,34,2.8,0.4,6.6]]},
+    {name:"Запечённая треска с картофелем и стручковой фасолью",tag:"digest",ingredients:[["Треска готовая",140,105,23,0.9,0],["Картофель отварной",160,87,1.9,0.1,20.1],["Фасоль стручковая",80,31,1.8,0.2,7]],},
+    {name:"Говядина постная с киноа и печёными овощами",tag:"iron",ingredients:[["Говядина постная готовая",120,190,29,7,0],["Киноа варёная",130,120,4.4,1.9,21.3],["Кабачок",60,17,1.2,0.3,3.1],["Перец сладкий",50,31,1,0.3,6]],},
+    {name:"Суп-пюре из чечевицы и фрикадельки из индейки",tag:"digest",ingredients:[["Чечевица варёная",160,116,9,0.4,20.1],["Морковь",50,41,0.9,0.2,9.6],["Фарш индейки готовый",110,170,27,7,0],["Оливковое масло",5,884,0,100,0]]},
+    {name:"Паста из твёрдых сортов с курицей и томатами",tag:"balanced",ingredients:[["Паста цельнозерновая варёная",160,149,5.5,1.7,30.1],["Куриная грудка готовая",110,165,31,3.6,0],["Томаты",60,18,0.9,0.2,3.9],["Оливковое масло",8,884,0,100,0]]}
   ],
   dinner: [
-    { name: "Филе лосося на пару с салатом из свежих овощей", baseG: 270, k100: 150, ing: "Стейк лосося, листья салата, огурец, лимонный сок", tag: "lowcarb" },
-    { name: "Кальмары тушёные с цветной капустой и зеленью", baseG: 280, k100: 120, ing: "Филе кальмара, цветная капуста, укроп, чеснок", tag: "lowcarb" },
-    { name: "Запечённая куриная грудка с кабачками и перцем", baseG: 290, k100: 125, ing: "Куриное филе, кабачки цукини, сладкий перец", tag: "digest" },
-    { name: "Тёплый салат с тунцом, яйцом и фасолью", baseG: 280, k100: 130, ing: "Тунец в собственном соку, яйцо, стручковая фасоль, салат", tag: "iron" },
-    { name: "Белая рыба (хек/минтай) в духовке с брокколи", baseG: 300, k100: 115, ing: "Филе минтая, брокколи, лимон, прованские травы", tag: "digest" }
+    {name:"Филе лосося на пару с салатом из свежих овощей",tag:"lowcarb",ingredients:[["Лосось готовый",140,206,22.1,12.4,0],["Листья салата",45,15,1.4,0.2,2.9],["Огурец",55,15,0.7,0.1,3.6],["Лимонный сок",10,22,0.4,0.2,6.9]]},
+    {name:"Кальмары тушёные с цветной капустой и зеленью",tag:"lowcarb",ingredients:[["Кальмар готовый",150,92,15.6,1.4,3.1],["Цветная капуста",110,25,1.9,0.3,5],["Оливковое масло",8,884,0,100,0],["Чеснок и зелень",12,45,2,0.5,8]]},
+    {name:"Запечённая куриная грудка с кабачками и перцем",tag:"digest",ingredients:[["Куриная грудка готовая",150,165,31,3.6,0],["Кабачок",75,17,1.2,0.3,3.1],["Перец сладкий",55,31,1,0.3,6],["Оливковое масло",10,884,0,100,0]]},
+    {name:"Тёплый салат с тунцом, яйцом и фасолью",tag:"iron",ingredients:[["Тунец в собственном соку",100,116,25.5,0.8,0],["Яйцо",50,143,12.6,9.5,0.7],["Фасоль стручковая",75,31,1.8,0.2,7],["Листья салата",35,15,1.4,0.2,2.9],["Оливковое масло",8,884,0,100,0]]},
+    {name:"Белая рыба (хек/минтай) в духовке с брокколи",tag:"digest",ingredients:[["Хек/минтай готовый",160,90,19,1.2,0],["Брокколи",110,34,2.8,0.4,6.6],["Лимон",15,29,1.1,0.3,9.3],["Оливковое масло",8,884,0,100,0]]}
   ]
 };
+function ingredientTotals(ingredients, scale=1){
+  return ingredients.reduce((a,x)=>{const g=x[1]*scale,r=g/100;a.g+=g;a.k+=x[2]*r;a.p+=x[3]*r;a.f+=x[4]*r;a.c+=x[5]*r;return a;},{g:0,k:0,p:0,f:0,c:0});
+}
+function mealForPortion(item, targetKcal){
+  const base=ingredientTotals(item.ingredients), kcalPerBase=base.k;
+  const scale=kcalPerBase>0?Math.max(.45,Math.min(2.2,targetKcal/kcalPerBase)):1;
+  const ingredients=item.ingredients.map(x=>({name:x[0],grams:Math.round(x[1]*scale)}));
+  const totals=ingredientTotals(item.ingredients,scale);
+  return {name:item.name,tag:item.tag,ingredients,grams:Math.round(totals.g),kcal:Math.round(totals.k),p:+totals.p.toFixed(1),f:+totals.f.toFixed(1),c:+totals.c.toFixed(1)};
+}
 
+let currentLang = localStorage.getItem('lb_lang') === 'it' ? 'it' : 'ru';
+let localizationReady = false;
 let stream = null;
 let plateMult = 1.0;
 let plateItems = [];
@@ -527,8 +540,8 @@ document.getElementById('uW').value = state.w;
 document.getElementById('uA').value = state.age;
 document.getElementById('uM').value = state.months;
 
-if (!state.weekPlan) buildWeekPlan(false);
 syncEngine();
+if (!state.weekPlan || !Array.isArray(state.weekPlan) || state.weekPlan.some(day => !Array.isArray(day) || day.some(meal => !Array.isArray(meal.ingredients) || typeof meal.p !== 'number' || typeof meal.f !== 'number' || typeof meal.c !== 'number'))) buildWeekPlan(false);
 renderDays();
 renderDayMeals();
 
@@ -564,7 +577,8 @@ function syncEngine() {
   const tdee = bmr * 1.35;
   // Безопасный темп ~0.5-0.7 кг в неделю
   const totalWeeks = state.months * 4;
-  const targetKcal = Math.max(male ? 1500 : 1200, Math.round(tdee - 420));
+  let targetKcal = Math.max(male ? 1500 : 1200, Math.round(tdee - 420));
+  if (state.nutritionConfigured && Number(state.dailyKcal) > 0) targetKcal = Number(state.dailyKcal);
   const expectedLoss = +(totalWeeks * 0.55).toFixed(1);
 
   state.dailyKcal = targetKcal;
@@ -592,26 +606,11 @@ function syncEngine() {
 function pickMealForSlot(slotKey, targetKcal, excludeName) {
   let pool = MEAL_DB[slotKey].filter(m => m.name !== excludeName);
   if (!pool.length) pool = MEAL_DB[slotKey];
-  // Приоритет блюдам с учётом анализов
-  if (state.labTag) {
-    const tagged = pool.filter(m => m.tag === state.labTag);
-    if (tagged.length) pool = tagged;
-  }
-  const item = pool[Math.floor(Math.random() * pool.length)];
-  // Точная подгонка граммовки блюда под калорийность приёма пищи
-  const grams = Math.max(80, Math.round((targetKcal / item.k100) * 100 / 5) * 5);
-  const actualKcal = Math.round((grams / 100) * item.k100);
-  return {
-    slotKey,
-    name: item.name,
-    ing: item.ing,
-    grams,
-    kcal: actualKcal
-  };
+  if (state.labTag) { const tagged=pool.filter(m=>m.tag===state.labTag); if(tagged.length) pool=tagged; }
+  return {...mealForPortion(pool[Math.floor(Math.random()*pool.length)],targetKcal),slotKey};
 }
 
 function buildWeekPlan(saveAndRender = true) {
-  syncEngine();
   const k = state.dailyKcal || 1650;
   // Распределение: Завтрак 25%, Перекус 15%, Обед 35%, Ужин 25%
   const splits = [
@@ -661,52 +660,20 @@ function pickDay(i) {
   renderDayMeals();
 }
 
+function mealText(value){return localizationReady&&currentLang==='it'&&typeof RU_IT!=='undefined'?(RU_IT[value]||value):value;}
+
 function renderDayMeals() {
-  const box = document.getElementById('dayMealsBox');
-  if (dayIndex === 6) {
-    const diff = +(state.w - (state.startW || state.w)).toFixed(1);
-    const diffStr = diff === 0 ? '0.0 кг (старт)' : (diff > 0 ? `+${diff} кг` : `${diff} кг`);
-    box.innerHTML = `
-      <div class="card">
-        <div class="card-hd">
-          <span>🌴 Воскресенье: Отдых и прогресс</span>
-          <span class="badge">${diffStr}</span>
-        </div>
-        <p style="font-size:13px; color:var(--muted); margin:0 0 10px;">
-          Сегодня выходной от строгих рамок. Взвесьтесь утром и сделайте контрольное фото в зеркале — программа пересчитает норму на новую неделю.
-        </p>
-        <div class="inp-box" style="margin-bottom:10px;">
-          <label>Вес в воскресенье (кг)</label>
-          <input type="number" id="sunW" value="${state.w}" step="0.1" />
-        </div>
-        <button class="btn btn-main" onclick="saveSundayWeight()">✅ Обновить вес и пересчитать меню</button>
-        <button class="btn btn-soft" onclick="goTab('body')">🪞 Сделать фото в зеркале</button>
-      </div>
-    `;
-    return;
+  const box=document.getElementById('dayMealsBox');
+  if(dayIndex===6){
+    const diff=+(state.w-(state.startW||state.w)).toFixed(1),diffStr=diff===0?'0.0 кг (старт)':(diff>0?`+${diff} кг`:`${diff} кг`);
+    box.innerHTML=`<div class="card"><div class="card-hd"><span>🌴 Воскресенье: Отдых и прогресс</span><span class="badge">${diffStr}</span></div><p style="font-size:13px;color:var(--muted);margin:0 0 10px;">Сегодня выходной от строгих рамок. Взвесьтесь утром и сделайте контрольное фото в зеркале — программа пересчитает норму на новую неделю.</p><div class="inp-box" style="margin-bottom:10px;"><label>Вес в воскресенье (кг)</label><input type="number" id="sunW" value="${state.w}" step="0.1" /></div><button class="btn btn-main" onclick="saveSundayWeight()">✅ Обновить вес и пересчитать меню</button><button class="btn btn-soft" onclick="goTab('body')">🪞 Сделать фото в зеркале</button></div>`;
+    applyLanguage();return;
   }
-
-  const meals = (state.weekPlan && state.weekPlan[dayIndex]) || [];
-  const dayTotal = meals.reduce((s, m) => s + m.kcal, 0);
-
-  box.innerHTML = `
-    <div style="font-size:12px; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between;">
-      <span>Итого за день: <strong>${dayTotal} ккал</strong></span>
-      <span>Нет продуктов? Меняйте любое блюдо 👇</span>
-    </div>
-  ` + meals.map((m, idx) => `
-    <div class="meal-box ${m.cls}">
-      <div class="meal-top">
-        <span class="meal-slot">${m.label}</span>
-        <span class="meal-kcal">${m.grams} г · ${m.kcal} ккал</span>
-      </div>
-      <div class="meal-name">${m.name}</div>
-      <div class="meal-desc">${m.ing}</div>
-      <div class="meal-actions">
-        <button class="swap-one" onclick="swapSingleMeal(${dayIndex}, ${idx})">🔄 Заменить это блюдо</button>
-      </div>
-    </div>
-  `).join('');
+  const meals=(state.weekPlan&&state.weekPlan[dayIndex])||[];
+  const totals=meals.reduce((a,m)=>{a.k+=+m.kcal||0;a.p+=+m.p||0;a.f+=+m.f||0;a.c+=+m.c||0;return a;},{k:0,p:0,f:0,c:0});
+  box.innerHTML=`<div class="card" style="margin-bottom:10px"><div style="font-size:12px;color:var(--muted);margin-bottom:5px">Итого за день: <strong>${Math.round(totals.k)} ккал</strong></div><div style="font-size:13px;font-weight:800">${currentLang==='it'?'P':'Б'} ${totals.p.toFixed(1)} ${currentLang==='it'?'g':'г'} · ${currentLang==='it'?'G':'Ж'} ${totals.f.toFixed(1)} ${currentLang==='it'?'g':'г'} · ${currentLang==='it'?'C':'У'} ${totals.c.toFixed(1)} ${currentLang==='it'?'g':'г'}</div><div class="muted" style="margin-top:5px">Сумма по ингредиентам всех блюд выбранного дня.</div></div>`+meals.map((m,idx)=>`
+    <div class="meal-box ${m.cls}"><div class="meal-top"><span class="meal-slot">${mealText(m.label)}</span><span class="meal-kcal">${m.grams} ${currentLang==='it'?'g':'г'} · ${m.kcal} ${currentLang==='it'?'kcal':'ккал'}</span></div><div class="meal-name">${mealText(m.name)}</div><div class="meal-desc">${(m.ingredients||[]).map(x=>`${mealText(x.name)}: ${x.grams} ${currentLang==='it'?'g':'г'}`).join(' · ')}</div><div style="font-size:12px;font-weight:700;margin:5px 0 9px">${currentLang==='it'?'P':'Б'} ${(+m.p||0).toFixed(1)} ${currentLang==='it'?'g':'г'} · ${currentLang==='it'?'G':'Ж'} ${(+m.f||0).toFixed(1)} ${currentLang==='it'?'g':'г'} · ${currentLang==='it'?'C':'У'} ${(+m.c||0).toFixed(1)} ${currentLang==='it'?'g':'г'}</div><div class="meal-actions"><button class="swap-one" onclick="swapSingleMeal(${dayIndex},${idx})">🔄 Заменить это блюдо</button></div></div>`).join('');
+  applyLanguage();
 }
 
 function saveSundayWeight() {
@@ -767,6 +734,8 @@ function snap(vid, w, h, hideTop) {
 
 
 let groqBusy = false;
+function selectedAILanguage(){return currentLang==='it'?'Italian':'Russian';}
+function aiLanguageRule(){return currentLang==='it'?'Write every user-facing string value in Italian. Keep JSON keys exactly as specified.':'Пиши все текстовые значения ответа на русском языке. Ключи JSON оставляй строго как указано.';}
 async function askVision(prompt, imgUrl) {
   const k = keyInp.value.trim();
   if (!k) { document.getElementById('drawer').classList.add('open'); throw new Error('Добавьте личный Groq API Key в настройках.'); }
@@ -807,7 +776,7 @@ async function scanPlate() {
   try {
     const img = snap(document.getElementById('vPlate'), 512, 512, false).toDataURL('image/jpeg', 0.75);
     stopCam();
-    const prompt = 'Analyze food inside dashed circle (76% of image = 25cm plate with 4 quadrant grid). Count exact pieces for countable items (mode="pieces", count=N, unit_grams=grams_per_1_piece) OR estimate grams by occupied quadrant % for bulk dishes (mode="bulk", count=1, unit_grams=grams). Reply ONLY JSON in Russian: {"items":[{"name":"название","mode":"pieces","count":4,"unit_grams":6,"kcal_100":150,"p_100":5,"f_100":1,"c_100":30}]}';
+    const prompt = `Analyze food inside dashed circle (76% of image = 25cm plate with 4 quadrant grid). Count exact pieces for countable items (mode="pieces", count=N, unit_grams=grams_per_1_piece) OR estimate grams by occupied quadrant % for bulk dishes (mode="bulk", count=1, unit_grams=grams). ${aiLanguageRule()} Reply ONLY valid JSON: {"items":[{"name":"название","mode":"pieces","count":4,"unit_grams":6,"kcal_100":150,"p_100":5,"f_100":1,"c_100":30}]}`;
     const data = await askVision(prompt, img);
     plateItems = (data.items || []).map(x => ({
       name: x.name || 'Блюдо', mode: x.mode === 'pieces' ? 'pieces' : 'bulk',
@@ -878,13 +847,13 @@ async function scanBody() {
     stopCam();
 
     let sendUrl = curUrl;
-    let prompt = `Analyze full-body silhouette (height ${state.h}cm, weight ${state.w}kg, scale ${Math.round(silScale*100)}%). Do not infer sex or gender. Give only cautious visible posture/proportion observations and 3 general mobility exercises. Reply ONLY JSON in Russian: {"gender":"female","summary":"оценка формы","exercises":[{"name":"упражнение","sets":"3x15"}]}`;
+    let prompt = `Analyze full-body silhouette (height ${state.h}cm, weight ${state.w}kg, scale ${Math.round(silScale*100)}%). Do not infer sex or gender. Give only cautious visible posture/proportion observations and 3 general mobility exercises. ${aiLanguageRule()} Reply ONLY valid JSON: {"gender":"not_inferred","summary":"...","exercises":[{"name":"упражнение","sets":"3x15"}]}`;
     if (prevUrl) {
       const pi = new Image(); await new Promise(r => { pi.onload = r; pi.src = prevUrl; });
       const cb = document.createElement('canvas'); cb.width = 768; cb.height = 512;
       const ctx = cb.getContext('2d'); ctx.drawImage(pi, 0, 0, 384, 512); ctx.drawImage(c, 384, 0, 384, 512);
       sendUrl = cb.toDataURL('image/jpeg', 0.75);
-      prompt = `Compare BEFORE (left) and AFTER (right) body photos (height ${state.h}cm, weight ${state.w}kg). Do not infer sex or gender. Compare visible posture only, note non-medical visual changes and give 3 general exercises. Reply ONLY JSON in Russian: {"gender":"female","summary":"прогресс по фото","exercises":[{"name":"упражнение","sets":"3x15"}]}`;
+      prompt = `Compare BEFORE (left) and AFTER (right) body photos (height ${state.h}cm, weight ${state.w}kg). Do not infer sex or gender. Compare visible posture only, note non-medical visual changes and give 3 general exercises. ${aiLanguageRule()} Reply ONLY valid JSON: {"gender":"not_inferred","summary":"...","exercises":[{"name":"упражнение","sets":"3x15"}]}`;
     }
 
     const data = await askVision(prompt, sendUrl);
@@ -915,7 +884,7 @@ async function scanLabs() {
     const img = snap(document.getElementById('vLabs'), 768, 1024, false).toDataURL('image/jpeg', 0.8);
     stopCam();
     document.getElementById('labCamWrap').style.display = 'none';
-    const prompt = 'Read only clearly visible laboratory rows. Return JSON {"results":[{"name":"","value":"","unit":"","reference":"","date":"","flag":"high|low|normal|unknown"}]}. Do not diagnose, infer missing values, or recommend medication changes. If unreadable, return an empty results array.';
+    const prompt = `${aiLanguageRule()} Read only clearly visible laboratory rows. Return JSON {"results":[{"name":"","value":"","unit":"","reference":"","date":"","flag":"high|low|normal|unknown"}]}. Do not diagnose, infer missing values, or recommend medication changes. If unreadable, return an empty results array.`;
     const data = await askVision(prompt, img);
     state.labResults = Array.isArray(data.results) ? data.results.slice(0,100) : [];
     state.labNote = state.labResults.length ? 'Извлечённые значения требуют проверки и подтверждения.' : 'Не удалось надёжно извлечь показатели.';
@@ -984,9 +953,11 @@ function calculateNutrition(){
  // Mifflin–St Jeor; "other" uses average constant as a transparent approximation.
  const bmr=10*w+6.25*h-5*age+(sex==='male'?5:sex==='female'?-161:-78);
  const tdee=bmr*activity;let target=tdee;if(goal==='lose')target=tdee-Math.min(350,tdee*.15);if(goal==='gain')target=tdee+Math.min(250,tdee*.10);
- const protein=w*(goal==='gain'?1.5:1.3),fat=w*.8,carb=Math.max(0,(target-protein*4-fat*9)/4);
- state.h=h;state.w=w;state.age=age;state.gender=sex;state.targetW=safeNum('nTarget',w);state.dailyKcal=Math.round(target);state.bmr=Math.round(bmr);state.tdee=Math.round(tdee);state.macros={p:Math.round(protein),f:Math.round(fat),c:Math.round(carb)};
+ const referenceWeight=safeNum('nTarget',w)>0?safeNum('nTarget',w):w;
+ const protein=referenceWeight*(goal==='gain'?1.6:1.4),fat=referenceWeight*.8,carb=Math.max(0,(target-protein*4-fat*9)/4);
+ state.h=h;state.w=w;state.age=age;state.gender=sex;state.targetW=safeNum('nTarget',w);state.dailyKcal=Math.round(target);state.bmr=Math.round(bmr);state.tdee=Math.round(tdee);state.macros={p:Math.round(protein),f:Math.round(fat),c:Math.round(carb)};state.nutritionConfigured=true;
  saveState();
+ buildWeekPlan(true);
  document.getElementById('uH').value=h;document.getElementById('uW').value=w;document.getElementById('uA').value=age;
  document.getElementById('nutritionResult').textContent=`BMR ${Math.round(bmr)} ккал · TDEE ${Math.round(tdee)} ккал · ориентир ${Math.round(target)} ккал. Б ${Math.round(protein)} г · Ж ${Math.round(fat)} г · У ${Math.round(carb)} г. Коэффициент активности ${activity}.`;
  renderHome();
@@ -1019,7 +990,34 @@ async function testGroq(){
  try{const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+k}});const d=await r.json();if(!r.ok)throw Error(d.error?.message||('HTTP '+r.status));out.textContent='Соединение установлено. Доступных моделей: '+(d.data?.length||0)+'. Модель Vision из списка следует проверить отдельным запросом.';}catch(e){out.textContent='Ошибка: '+e.message;}
 }
 function toggleTheme(){document.body.classList.toggle('dark');localStorage.setItem('lb_theme',document.body.classList.contains('dark')?'dark':'light');}
-function setLanguage(lang){localStorage.setItem('lb_lang',lang);alert(lang==='it'?'La selezione della lingua è stata salvata. La traduzione completa dell’interfaccia non è ancora applicata a tutti i testi.':'Язык сохранён. Полная локализация всех текстов пока не завершена.');}
+const RU_IT = {"Home": "Главная", "Food": "Еда", "Body": "Зеркало", "Plan": "Питание", "Journal": "Дневник", "Progress": "Аналитика", "Settings": "Настройки", "Smart Nutrition": "Умное питание", "Personal Daily Journal": "Личный дневник", "Progress Analytics": "Аналитика прогресса", "Body Mirror": "Зеркало тела", "Большая тарелка (~25 см)": "Piatto grande (~25 cm)", "Маленькая (~18 см)": "Piccolo (~18 cm)", "Наведите камеру на блюдо и нажмите кнопку": "Inquadra il piatto e premi il pulsante", "📷 Включить камеру для тарелки": "📷 Attiva la fotocamera per il piatto", "✨ Определить состав и калории": "✨ Analizza ingredienti e calorie", "Состав тарелки": "Ingredienti del piatto", "Добавить подтверждённое блюдо в дневник": "Aggiungi il piatto confermato al diario", "Яблоко (52 ккал)": "Mela (52 kcal)", "Банан (89 ккал)": "Banana (89 kcal)", "Огурец (15 ккал)": "Cetriolo (15 kcal)", "Помидор (20 ккал)": "Pomodoro (20 kcal)", "Хлеб (214 ккал)": "Pane (214 kcal)", "Масло (884 ккал)": "Olio (884 kcal)", "🪞 Зеркало и дистанция": "🪞 Specchio e distanza", "Пол: по снимку": "Sesso: da immagine", "Рост (см)": "Altezza (cm)", "Вес (кг)": "Peso (kg)", "Возраст": "Età", "Срок (месяцев)": "Durata (mesi)", "Масштаб контура (дистанция):": "Scala del contorno (distanza):", "ЛИНИЯ МАКУШКИ": "LINEA DELLA TESTA", "ЛИНИЯ СТОП · ДИСТАНЦИЯ ~2 М": "LINEA DEI PIEDI · DISTANZA ~2 M", "Встаньте так, чтобы макушка и стопы совпали с зелёными линиями": "Posizionati in modo che testa e piedi coincidano con le linee verdi", "Снимок определит пол, пропорции и упражнения": "L'immagine stimerà sesso, proporzioni ed esercizi", "📷 Включить камеру для зеркала": "📷 Attiva la fotocamera per lo specchio", "✨ Оценить форму и подобрать упражнения": "✨ Valuta la forma e suggerisci esercizi", "🩺 Анализы (необязательно)": "🩺 Analisi (facoltative)", "Раз в 6 мес.": "Ogni 6 mesi", "Сфотографируйте любой бланк — система учтёт слабые места в диете. Обновлять нужно раз в полгода.": "Fotografa un referto: il sistema considererà i dati nel piano alimentare. Aggiorna ogni sei mesi.", "Поместите лист анализов в рамку": "Posiziona il referto nella cornice", "📄 Сфотографировать анализы": "📄 Fotografa le analisi", "🔍 Учесть показатели в диете": "🔍 Considera i valori nella dieta", "🥗 План диетолога (6 дней + 1 отдых)": "🥗 Piano alimentare (6 giorni + 1 di riposo)", "Другой выбор блюд на все 6 дней": "Cambia i piatti per tutti i 6 giorni", "Ваш спокойный, устойчивый ритм питания и заботы о себе.": "Il tuo ritmo sereno e sostenibile di alimentazione e cura di sé.", "Цель на день": "Obiettivo giornaliero", "Сегодня записано": "Registrato oggi", "Вода": "Acqua", "Вес": "Peso", "Ваш день": "La tua giornata", "Быстрые действия": "Azioni rapide", "📷 Сканировать еду": "📷 Scansiona il cibo", "＋ Записать приём": "＋ Registra un pasto", "🥗 Настроить питание": "🥗 Imposta l'alimentazione", "Прогресс сегодня": "Progressi di oggi", "Добавьте приёмы пищи и отметьте самочувствие в дневнике.": "Aggiungi i pasti e registra come ti senti nel diario.", "Расчёты и записи хранятся локально на этом устройстве. AI-анализ запускается только по вашему действию.": "Calcoli e registrazioni sono salvati localmente su questo dispositivo. L'analisi AI parte solo su tua richiesta.", "Профиль и расчёт потребностей": "Profilo e fabbisogno", "Пол для формулы": "Sesso per la formula", "Женский": "Femmina", "Мужской": "Maschio", "Не указывать": "Non specificare", "Рост, см": "Altezza, cm", "Целевой вес, кг": "Peso obiettivo, kg", "Активность": "Attività", "Низкая": "Bassa", "Лёгкая (1–3 раза/нед.)": "Leggera (1–3 volte/settimana)", "Умеренная (3–5)": "Moderata (3–5)", "Высокая (6–7)": "Alta (6–7)", "Очень высокая": "Molto alta", "Цель": "Obiettivo", "Поддержание": "Mantenimento", "Плавное снижение": "Dimagrimento graduale", "Плавный набор": "Aumento graduale", "Приёмов пищи": "Pasti al giorno", "Предпочтения питания": "Preferenze alimentari", "Например: средиземноморское, без свинины": "Es. mediterranea, senza maiale", "Аллергии и непереносимость": "Allergie e intolleranze", "Укажите продукты или «нет»": "Indica gli alimenti oppure «nessuna»", "Бюджет на неделю (€)": "Budget settimanale (€)", "Необязательно": "Facoltativo", "Рассчитать ориентиры": "Calcola i valori di riferimento", "Заполните профиль и выполните расчёт. Это ориентир, не медицинское назначение.": "Compila il profilo e calcola i valori. È una stima, non una prescrizione medica.", "План на 7 дней": "Piano di 7 giorni", "Открыть план и заменить блюдо": "Apri il piano e sostituisci un piatto", "Питание": "Alimentazione", "Калории": "Calorie", "Белки, г": "Proteine, g", "Жиры, г": "Grassi, g", "Углеводы, г": "Carboidrati, g", "Название блюда / ингредиенты": "Nome del piatto / ingredienti", "Что вы съели?": "Che cosa hai mangiato?", "Сохранить приём пищи": "Salva il pasto", "Самочувствие и тело": "Benessere e corpo", "Талия, см": "Vita, cm", "Сон, часов": "Sonno, ore", "Энергия (1–5)": "Energia (1–5)", "Настроение (1–5)": "Umore (1–5)", "Активность и заметки": "Attività e note", "Прогулка, тренировка, самочувствие…": "Passeggiata, allenamento, benessere…", "Сохранить дневник дня": "Salva il diario della giornata", "Период": "Periodo", "Динамика веса": "Andamento del peso", "Питание и привычки": "Alimentazione e abitudini", "AI и Groq API": "AI e API Groq", "Личный Groq API Key": "Chiave API Groq personale", "Показать / скрыть": "Mostra / nascondi", "Сохранить ключ": "Salva la chiave", "Проверить соединение": "Verifica connessione", "Ключ не проверен.": "Chiave non verificata.", "Внешний вид и язык": "Aspetto e lingua", "Язык": "Lingua", "Русский": "Russo", "Переключить светлую / тёмную тему": "Cambia tema chiaro / scuro", "Резервная копия и приватность": "Backup e privacy", "Экспорт резервной копии JSON": "Esporta backup JSON", "Импорт резервной копии": "Importa backup", "Удалить все локальные данные": "Elimina tutti i dati locali", "Итого за день:": "Totale giornaliero:", "Заменить это блюдо": "Sostituisci questo piatto", "Завтрак": "Colazione", "Перекус": "Spuntino", "Обед": "Pranzo", "Ужин": "Cena", "Б": "P", "Ж": "G", "У": "C", "Итого": "Totale", "ккал": "kcal", "г": "g"};
+Object.assign(RU_IT,{
+"Овсянка на воде с ягодами и орехами":"Porridge d'avena con frutti di bosco e noci","Омлет из 3 яиц со шпинатом и томатами":"Omelette di 3 uova con spinaci e pomodorini","Творог 5% с яблоком и семенами льна":"Fiocchi di latte 5% con mela e semi di lino","Гречневая каша с яйцом пашот и авокадо":"Grano saraceno con uovo in camicia e avocado","Сырники запечённые с натуральным йогуртом":"Frittelle di ricotta al forno con yogurt naturale","Цельнозерновой тост с лососем и огурцом":"Toast integrale con salmone e cetriolo",
+"Греческий йогурт с горстью миндаля":"Yogurt greco con mandorle","Зелёное яблоко и ломтик твёрдого сыра":"Mela verde e fetta di formaggio stagionato","Кефир 1% с отрубями и ягодами":"Kefir 1% con crusca e frutti di bosco","Хумус с морковными и огуречными палочками":"Hummus con bastoncini di carota e cetriolo","Творожный мусс с какао без сахара":"Mousse di ricotta al cacao senza zucchero",
+"Куриная грудка на гриле с бурым рисом и салатом":"Petto di pollo alla griglia con riso integrale e insalata","Индейка тушёная с гречкой и брокколи на пару":"Tacchino stufato con grano saraceno e broccoli al vapore","Запечённая треска с картофелем и стручковой фасолью":"Merluzzo al forno con patate e fagiolini","Говядина постная с киноа и печёными овощами":"Manzo magro con quinoa e verdure al forno","Суп-пюре из чечевицы и фрикадельки из индейки":"Vellutata di lenticchie con polpette di tacchino","Паста из твёрдых сортов с курицей и томатами":"Pasta integrale con pollo e pomodori",
+"Филе лосося на пару с салатом из свежих овощей":"Filetto di salmone al vapore con insalata fresca","Кальмары тушёные с цветной капустой и зеленью":"Calamari stufati con cavolfiore ed erbe","Запечённая куриная грудка с кабачками и перцем":"Petto di pollo al forno con zucchine e peperoni","Тёплый салат с тунцом, яйцом и фасолью":"Insalata tiepida con tonno, uovo e fagiolini","Белая рыба (хек/минтай) в духовке с брокколи":"Pesce bianco al forno con broccoli",
+"Овсяные хлопья":"Fiocchi d'avena","Черника":"Mirtilli","Грецкий орех":"Noci","Вода":"Acqua","Яйца":"Uova","Шпинат":"Spinaci","Помидоры черри":"Pomodorini","Оливковое масло":"Olio d'oliva","Творог 5%":"Ricotta 5%","Яблоко":"Mela","Семена льна":"Semi di lino","Гречка варёная":"Grano saraceno cotto","Яйцо":"Uovo","Авокадо":"Avocado","Рисовая мука":"Farina di riso","Йогурт греческий 2%":"Yogurt greco 2%","Хлеб ржаной":"Pane di segale","Лосось":"Salmone","Творожный сыр":"Formaggio cremoso","Огурец":"Cetriolo","Миндаль":"Mandorle","Сыр твёрдый":"Formaggio stagionato","Кефир 1%":"Kefir 1%","Овсяные отруби":"Crusca d'avena","Малина":"Lamponi","Хумус":"Hummus","Морковь":"Carota","Творог 0%":"Ricotta 0%","Какао без сахара":"Cacao amaro","Йогурт натуральный":"Yogurt naturale","Куриная грудка готовая":"Petto di pollo cotto","Рис бурый варёный":"Riso integrale cotto","Помидор":"Pomodoro","Индейка готовая":"Tacchino cotto","Брокколи":"Broccoli","Треска готовая":"Merluzzo cotto","Картофель отварной":"Patate lesse","Фасоль стручковая":"Fagiolini","Говядина постная готовая":"Manzo magro cotto","Киноа варёная":"Quinoa cotta","Кабачок":"Zucchina","Перец сладкий":"Peperone","Чечевица варёная":"Lenticchie cotte","Фарш индейки готовый":"Tacchino macinato cotto","Паста цельнозерновая варёная":"Pasta integrale cotta","Томаты":"Pomodori","Лосось готовый":"Salmone cotto","Листья салата":"Lattuga","Лимонный сок":"Succo di limone","Кальмар готовый":"Calamaro cotto","Цветная капуста":"Cavolfiore","Чеснок и зелень":"Aglio ed erbe","Тунец в собственном соку":"Tonno al naturale","Хек/минтай готовый":"Nasello/merluzzo cotto","Лимон":"Limone","Завтрак (25%)":"Colazione (25%)","Перекус (15%)":"Spuntino (15%)","Обед (35%)":"Pranzo (35%)","Ужин (25%)":"Cena (25%)","День 1":"Giorno 1","День 2":"Giorno 2","День 3":"Giorno 3","День 4":"Giorno 4","День 5":"Giorno 5","День 6":"Giorno 6","Вс · Отдых":"Dom · Riposo","Сумма по ингредиентам всех блюд выбранного дня.":"Totale calcolato dagli ingredienti di tutti i pasti del giorno selezionato.","Сегодня выходной от строгих рамок. Взвесьтесь утром и сделайте контрольное фото в зеркале — программа пересчитает норму на новую неделю.":"Oggi è un giorno libero. Pesati al mattino e scatta una foto di controllo: il programma aggiornerà il piano per la nuova settimana.","Вес в воскресенье (кг)":"Peso della domenica (kg)","Обновить вес и пересчитать меню":"Aggiorna il peso e ricalcola il menu"
+});
+const IT_RU=Object.fromEntries(Object.entries(RU_IT).map(([a,b])=>[b,a]));
+localizationReady=true;
+const EN_RU={Home:'Главная',Food:'Еда',Body:'Зеркало',Plan:'Питание',Journal:'Дневник',Progress:'Аналитика',Settings:'Настройки','Smart Nutrition':'Умное питание','Personal Daily Journal':'Личный дневник','Progress Analytics':'Аналитика прогресса','Body Mirror':'Зеркало тела'};
+const EN_IT={Home:'Home',Food:'Alimentazione',Body:'Specchio',Plan:'Piano',Journal:'Diario',Progress:'Progressi',Settings:'Impostazioni','Smart Nutrition':'Nutrizione intelligente','Personal Daily Journal':'Diario personale','Progress Analytics':'Analisi dei progressi','Body Mirror':'Specchio del corpo'};
+const sourceText=new WeakMap(),sourceAttrs=new WeakMap();
+function translated(value,lang){const v=String(value);if(lang==='it')return RU_IT[v]||EN_IT[v]||v;return IT_RU[v]||EN_RU[v]||v;}
+function translateNode(node){if(!sourceText.has(node))sourceText.set(node,node.nodeValue);const original=sourceText.get(node);const trimmed=original.trim();if(!trimmed)return;const t=translated(trimmed,currentLang);const next=original.replace(trimmed,t);if(node.nodeValue!==next)node.nodeValue=next;}
+function applyLanguage(){
+ if(!localizationReady)return;
+ document.documentElement.lang=currentLang;
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(translateNode);
+ document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{['placeholder','title','aria-label'].forEach(a=>{if(!el.hasAttribute(a))return;let m=sourceAttrs.get(el);if(!m){m={};sourceAttrs.set(el,m);}if(m[a]===undefined)m[a]=el.getAttribute(a);el.setAttribute(a,translated(m[a],currentLang));});});
+ const sel=document.getElementById('language');if(sel)sel.value=currentLang;
+ const title=document.querySelector('title');if(title)title.textContent=currentLang==='it'?'LIME & BALANCE — Il tuo ritmo alimentare':'LIME & BALANCE — Твой ритм питания';
+}
+function setLanguage(lang){currentLang=lang==='it'?'it':'ru';localStorage.setItem('lb_lang',currentLang);applyLanguage();renderDayMeals();}
+function initLanguage(){currentLang=localStorage.getItem('lb_lang')==='it'?'it':'ru';applyLanguage();renderDayMeals();}
+const languageObserver=new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')translateNode(r.target);for(const n of r.addedNodes||[]){if(n.nodeType===Node.TEXT_NODE)translateNode(n);else if(n.nodeType===Node.ELEMENT_NODE){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);while(w.nextNode())translateNode(w.currentNode);n.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>{['placeholder','title','aria-label'].forEach(a=>{if(el.hasAttribute(a)){let m=sourceAttrs.get(el);if(!m){m={};sourceAttrs.set(el,m);}if(m[a]===undefined)m[a]=el.getAttribute(a);el.setAttribute(a,translated(m[a],currentLang));}});});}}}});
+languageObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+
 function exportBackup(){
  const payload={schemaVersion:8,exportedAt:new Date().toISOString(),state,journal:journalCache};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='lime-balance-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -1040,6 +1038,7 @@ window.addEventListener('pagehide',stopCam);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();});
 if(localStorage.getItem('lb_theme')==='dark')document.body.classList.add('dark');
 initLB80();
+initLanguage();
 
 </script>
 </body>
