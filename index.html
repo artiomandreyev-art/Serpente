@@ -1,0 +1,421 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#030105">
+<title>ALCHEMICAL GNOSIS — 33 MIN</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030105;color:#d9c8e8;font-family:Georgia,serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 25%,rgba(0,0,0,.32) 70%,#000 120%)}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) 22px env(safe-area-inset-bottom);pointer-events:none}
+header{text-align:center;margin-top:30px;text-shadow:0 0 18px #9b54cf}
+h1{font-size:clamp(17px,4vw,25px);font-weight:normal;letter-spacing:.28em;margin:0}
+#subtitle{font-size:10px;letter-spacing:.38em;color:#9b7bb2;margin-top:10px}
+#bottom{width:min(390px,100%);text-align:center;margin-bottom:25px;pointer-events:auto}
+#phase{font-size:12px;letter-spacing:.35em;color:#c5a4dc;margin-bottom:8px}
+#clock{font-size:34px;letter-spacing:.12em;color:#eadcf4;text-shadow:0 0 20px #9c55c9}
+#progress{height:2px;background:#302039;margin:13px 0 17px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#4d285f,#c18cdb,#d4a84e)}
+button{background:rgba(22,10,30,.78);border:1px solid #8e65a5;color:#e4d4ed;padding:13px 30px;letter-spacing:.24em;font:12px Georgia;min-width:170px}
+button:active{background:#42234f}
+#hint{font-size:9px;color:#806b8e;letter-spacing:.14em;margin-top:12px}
+#sound{position:absolute;right:18px;top:18px;border:0;background:transparent;min-width:0;padding:8px;color:#b89bc9;font-size:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="veil"></div>
+<div id="ui">
+<header>
+<h1>ALCHEMICAL GNOSIS</h1>
+<div id="subtitle">TRANSMUTATION · XXXIII</div>
+</header>
+<button id="sound" class="hidden">SOUND ON</button>
+<div id="bottom">
+<div id="phase">NIGREDO</div>
+<div id="clock">33:00</div>
+<div id="progress"><div id="bar"></div></div>
+<button id="start">BEGIN TRANSMUTATION</button>
+<div id="hint">33 MINUTES · ONE CONTINUOUS CYCLE</div>
+</div>
+</div>
+<script>
+(()=>{
+"use strict";
+
+const canvas=document.getElementById("gl");
+const gl=canvas.getContext("webgl",{alpha:false,antialias:false,powerPreference:"high-performance"});
+const phaseEl=document.getElementById("phase");
+const clockEl=document.getElementById("clock");
+const bar=document.getElementById("bar");
+const startBtn=document.getElementById("start");
+const soundBtn=document.getElementById("sound");
+
+if(!gl){
+ phaseEl.textContent="WEBGL NOT AVAILABLE";
+ startBtn.disabled=true;
+ return;
+}
+
+const vertex=`
+attribute vec2 p;
+void main(){gl_Position=vec4(p,0.0,1.0);}
+`;
+
+const fragment=`
+precision highp float;
+uniform vec2 res;
+uniform float t;
+uniform float stage;
+uniform vec2 look;
+
+#define PI 3.14159265359
+
+float hash(vec2 p){
+ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
+}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ f=f*f*(3.0-2.0*f);
+ return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+            mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+float ring(float d,float r,float w){
+ return 1.0-smoothstep(w,w*2.0,abs(d-r));
+}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*res)/res.y;
+ vec2 q=uv;
+ q+=look*.055;
+ float tm=t*.075;
+ float stageMix=smoothstep(0.0,2.0,stage);
+
+ vec3 col=vec3(.008,.003,.014);
+ float n=noise(q*4.0+tm);
+ float n2=noise(q*9.0- tm*.7);
+
+ // Deep organic atmosphere
+ float fog=exp(-length(q)*2.1);
+ col+=vec3(.11,.025,.17)*fog*(.35+n*.5);
+ col+=vec3(.035,.008,.075)*n2*.22;
+
+ // Peripheral shadow architecture
+ for(int i=0;i<7;i++){
+  float fi=float(i);
+  float a=atan(q.y,q.x);
+  float d=length(q);
+  float wave=sin(a*(3.0+fi*.7)+tm*(.3+fi*.04)+fi*2.0);
+  float edge=.63+wave*.07+sin(a*7.0-fi)*.025;
+  float sh=1.0-smoothstep(.015,.09,abs(d-edge-fi*.035));
+  col+=vec3(.045,.012,.07)*sh*(.45+fi*.055);
+ }
+
+ // Double Ouroboros: two flowing volumetric ribbons
+ vec2 o=q*rot(tm*.18);
+ float ang=atan(o.y,o.x);
+ float rad=length(o);
+ float ribbon=0.0;
+ for(int k=0;k<2;k++){
+  float s=float(k)*PI;
+  float path=.39+.055*sin(ang*2.0-t*.12+s);
+  float width=.025+.012*sin(ang*5.0+t*.1+s);
+  ribbon+=exp(-pow((rad-path)/width,2.0));
+ }
+ float flow=.55+.45*sin(ang*8.0-t*.8);
+ col+=vec3(.22,.055,.34)*ribbon*flow;
+ col+=vec3(.09,.025,.17)*ribbon*.7;
+
+ // Alchemical geometry
+ float circle=ring(length(q),.48,.0025);
+ vec2 sq=q*rot(.785);
+ float square=ring(max(abs(sq.x),abs(sq.y)),.34,.002);
+ vec2 tri=q*rot(-PI*.5);
+ float triEdge=min(abs(tri.y+.30),min(abs(tri.y-.15-tri.x*.866),abs(tri.y-.15+tri.x*.866)));
+ float triangle=1.0-smoothstep(.0015,.004,triEdge);
+ float geo=(circle+square+triangle)*(.5+.5*sin(t*.17));
+ col+=vec3(.25,.12,.34)*geo*(.35+.35*stage);
+
+ // Four corner glyphs
+ for(int i=0;i<4;i++){
+  float a=PI*.5*float(i)+PI*.25;
+  vec2 c=vec2(cos(a),sin(a))*.69;
+  vec2 z=(q-c)*rot(a);
+  float crossLine=ring(z.x,0.0,.003)*step(abs(z.y),.045)
+                 +ring(z.y,0.0,.003)*step(abs(z.x),.045);
+  float diamond=ring(abs(z.x)+abs(z.y),.035,.002);
+  col+=vec3(.34,.18,.42)*(crossLine+diamond)*.6;
+ }
+
+ // Central fixed Snake Eye
+ vec2 eye=q*vec2(1.0,1.85);
+ eye.x*=1.0+.06*sin(t*.25);
+ float eyeD=length(eye);
+ float eyeShape=abs(eyeD-.115);
+ float eyeMask=1.0-smoothstep(.012,.025,eyeShape);
+ float iris=ring(eyeD,.071,.007);
+ float iris2=ring(eyeD,.052,.003);
+ float pupil=1.0-smoothstep(.012,.019,length(eye*vec2(1.0,.45)));
+ float slit=1.0-smoothstep(.003,.008,abs(eye.x))*smoothstep(.06,.015,abs(eye.y));
+ float fibers=sin(atan(eye.y,eye.x)*32.0+t*.15)*.5+.5;
+ col+=vec3(.25,.08,.36)*eyeMask*.65;
+ col+=vec3(.55,.22,.72)*iris*(.55+fibers*.45);
+ col+=vec3(.75,.48,.9)*iris2;
+ col+=vec3(.025,.008,.035)*pupil;
+ col+=vec3(.8,.52,.9)*slit*.8;
+
+ // Seed of Life emerges during Rubedo
+ float seed=smoothstep(1.0,2.0,stage);
+ vec2 v=q*rot(t*.018);
+ float seedLines=ring(length(v),.155,.002);
+ for(int j=0;j<6;j++){
+  float a=float(j)*PI/3.0;
+  vec2 center=vec2(cos(a),sin(a))*.155;
+  seedLines+=ring(length(v-center),.155,.002);
+ }
+ float rays=0.0;
+ for(int j=0;j<12;j++){
+  float a=float(j)*PI/6.0;
+  vec2 dir=vec2(cos(a),sin(a));
+  rays+=ring(abs(v.x*dir.y-v.y*dir.x),0.0,.0012)*step(0.0,dot(v,dir))*step(dot(v,dir),.32);
+ }
+ col+=seed*(vec3(.55,.32,.12)*seedLines+vec3(.2,.12,.05)*rays);
+
+ // Gold gradually enters the final phase
+ col=mix(col,col+vec3(.13,.065,.012)*seed*.4,seed);
+ float vignette=1.0-smoothstep(.55,1.15,length(q));
+ col*=vignette;
+ gl_FragColor=vec4(col,1.0);
+}
+`;
+
+function shader(type,src){
+ const s=gl.createShader(type);
+ gl.shaderSource(s,src);
+ gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){
+  throw new Error(gl.getShaderInfoLog(s));
+ }
+ return s;
+}
+let program;
+try{
+ program=gl.createProgram();
+ gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+ gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))
+  throw new Error(gl.getProgramInfoLog(program));
+}catch(e){
+ phaseEl.textContent="SHADER ERROR";
+ console.error(e);
+ return;
+}
+
+gl.useProgram(program);
+const buffer=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([
+ -1,-1,1,-1,-1,1,
+ -1,1,1,-1,1,1
+]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(program,"p");
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+
+const U={
+ res:gl.getUniformLocation(program,"res"),
+ t:gl.getUniformLocation(program,"t"),
+ stage:gl.getUniformLocation(program,"stage"),
+ look:gl.getUniformLocation(program,"look")
+};
+
+let width=0,height=0,dpr=1;
+function resize(){
+ dpr=Math.min(window.devicePixelRatio||1,1.5);
+ width=Math.floor(innerWidth*dpr);
+ height=Math.floor(innerHeight*dpr);
+ if(canvas.width!==width||canvas.height!==height){
+  canvas.width=width;canvas.height=height;
+  gl.viewport(0,0,width,height);
+ }
+}
+window.addEventListener("resize",resize);
+resize();
+
+let running=false;
+let finished=false;
+let startTime=0;
+let elapsed=0;
+const DURATION=1980;
+let raf=0;
+let lastDraw=0;
+let pointerX=0,pointerY=0;
+let targetX=0,targetY=0;
+
+window.addEventListener("pointermove",e=>{
+ targetX=(e.clientX/innerWidth-.5)*2;
+ targetY=(e.clientY/innerHeight-.5)*-2;
+},{passive:true});
+
+let audioCtx=null;
+let master=null;
+let oscillators=[];
+let audioOn=false;
+
+function startAudio(){
+ if(audioOn)return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ try{
+  audioCtx=new AC();
+  master=audioCtx.createGain();
+  master.gain.value=.0001;
+  master.connect(audioCtx.destination);
+
+  const left=audioCtx.createOscillator();
+  const right=audioCtx.createOscillator();
+  const gainL=audioCtx.createGain();
+  const gainR=audioCtx.createGain();
+  const merger=audioCtx.createChannelMerger(2);
+
+  left.type="sine";
+  right.type="sine";
+  left.frequency.value=136.10;
+  right.frequency.value=140.60;
+  gainL.gain.value=.5;
+  gainR.gain.value=.5;
+  left.connect(gainL);
+  right.connect(gainR);
+  gainL.connect(merger,0,0);
+  gainR.connect(merger,0,1);
+  merger.connect(master);
+
+  const sub=audioCtx.createOscillator();
+  const subGain=audioCtx.createGain();
+  sub.frequency.value=68.05;
+  subGain.gain.value=.12;
+  sub.connect(subGain);
+  subGain.connect(master);
+
+  const harmonic=audioCtx.createOscillator();
+  const harmonicGain=audioCtx.createGain();
+  harmonic.frequency.value=204.15;
+  harmonicGain.gain.value=.035;
+  harmonic.connect(harmonicGain);
+  harmonicGain.connect(master);
+
+  oscillators=[left,right,sub,harmonic];
+  oscillators.forEach(o=>o.start());
+  audioCtx.resume();
+  master.gain.setTargetAtTime(.12,audioCtx.currentTime,3);
+  audioOn=true;
+  soundBtn.textContent="SOUND ON";
+  soundBtn.classList.remove("hidden");
+ }catch(e){console.warn("Audio unavailable",e);}
+}
+
+function stopAudio(){
+ if(!audioCtx||!master)return;
+ master.gain.setTargetAtTime(.0001,audioCtx.currentTime,1.5);
+ soundBtn.textContent="SOUND OFF";
+}
+
+soundBtn.addEventListener("click",()=>{
+ if(!audioCtx)return;
+ if(audioCtx.state==="suspended")audioCtx.resume();
+ if(master.gain.value<.01){
+  master.gain.setTargetAtTime(.12,audioCtx.currentTime,.5);
+  soundBtn.textContent="SOUND ON";
+ }else stopAudio();
+});
+
+function phaseName(sec){
+ if(sec<660)return "NIGREDO";
+ if(sec<1320)return "ALBEDO";
+ return "RUBEDO";
+}
+function formatTime(sec){
+ sec=Math.max(0,Math.ceil(sec));
+ const m=Math.floor(sec/60);
+ const s=sec%60;
+ return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function draw(now){
+ if(!running)return;
+ const current=(now-startTime)/1000;
+ elapsed=Math.min(DURATION,Math.max(0,current));
+ const stage=elapsed<660?0:elapsed<1320?1:2;
+ phaseEl.textContent=phaseName(elapsed);
+ clockEl.textContent=formatTime(DURATION-elapsed);
+ bar.style.width=(elapsed/DURATION*100).toFixed(3)+"%";
+
+ pointerX+=(targetX-pointerX)*.025;
+ pointerY+=(targetY-pointerY)*.025;
+
+ gl.uniform2f(U.res,width,height);
+ gl.uniform1f(U.t,elapsed);
+ gl.uniform1f(U.stage,stage);
+ gl.uniform2f(U.look,pointerX,pointerY);
+ gl.drawArrays(gl.TRIANGLES,0,6);
+
+ if(elapsed>=DURATION){
+  finish();
+  return;
+ }
+ raf=requestAnimationFrame(draw);
+}
+
+function finish(){
+ running=false;
+ finished=true;
+ cancelAnimationFrame(raf);
+ stopAudio();
+ phaseEl.textContent="TRANSMUTATION COMPLETE";
+ clockEl.textContent="33:00";
+ bar.style.width="100%";
+ startBtn.textContent="BEGIN AGAIN";
+ startBtn.classList.remove("hidden");
+}
+
+function begin(){
+ if(running)return;
+ if(finished){
+  elapsed=0;
+  finished=false;
+ }
+ startAudio();
+ running=true;
+ startTime=performance.now()-elapsed*1000;
+ startBtn.classList.add("hidden");
+ soundBtn.classList.remove("hidden");
+ cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(draw);
+}
+
+startBtn.addEventListener("click",begin);
+
+document.addEventListener("visibilitychange",()=>{
+ if(running && !document.hidden){
+  // Session time is based on the original monotonic start timestamp.
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(draw);
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+ }
+});
+
+window.addEventListener("pagehide",()=>{
+ if(audioCtx&&audioCtx.state==="running")audioCtx.suspend();
+});
+
+})();
+</script>
+</body>
+</html>
