@@ -3,70 +3,127 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI Food Scanner (Groq Prototype v2)</title>
+  <title>AI Diet & Vision Suite (Groq v3)</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px; background: #111827; color: #f9fafb; display: flex; flex-direction: column; align-items: center; }
-    .app { width: 100%; max-width: 420px; }
-    h2 { margin: 0 0 12px; font-size: 20px; text-align: center; }
+    body { margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; }
+    .app { width: 100%; max-width: 440px; }
+    h2 { margin: 0 0 10px; font-size: 19px; text-align: center; }
 
-    .plate-toggle { display: flex; gap: 8px; margin-bottom: 12px; background: #1f2937; padding: 4px; border-radius: 12px; }
-    .plate-btn { flex: 1; padding: 10px; border: none; border-radius: 9px; background: transparent; color: #9ca3af; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .plate-btn.active { background: #10b981; color: #fff; }
+    /* Настройки API и модели */
+    .top-config { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .top-config input, .top-config select {
+      width: 100%; background: #1e293b; border: 1px solid #334155; color: #fff;
+      padding: 9px 12px; border-radius: 10px; font-size: 13px;
+    }
 
-    .camera-box { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #000; border-radius: 18px; overflow: hidden; margin-bottom: 14px; border: 1px solid #374151; }
+    /* Главные вкладки режимов камеры */
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 10px; background: #1e293b; padding: 4px; border-radius: 12px; }
+    .mode-tab {
+      flex: 1; padding: 9px 4px; border: none; border-radius: 9px; background: transparent;
+      color: #94a3b8; font-weight: 700; font-size: 12px; cursor: pointer; text-align: center;
+    }
+    .mode-tab.active { background: #10b981; color: #fff; }
+
+    /* Переключатель размера тарелки (только для режима Еда) */
+    .plate-toggle { display: flex; gap: 8px; margin-bottom: 10px; background: #1e293b; padding: 4px; border-radius: 10px; }
+    .plate-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; background: transparent; color: #94a3b8; font-weight: 600; font-size: 12px; cursor: pointer; }
+    .plate-btn.active { background: #059669; color: #fff; }
+
+    /* Окно камеры */
+    .camera-box {
+      position: relative; width: 100%; aspect-ratio: 1 / 1; background: #000;
+      border-radius: 18px; overflow: hidden; margin-bottom: 12px; border: 1px solid #334155;
+      transition: aspect-ratio 0.2s ease;
+    }
+    .camera-box.portrait-box { aspect-ratio: 3 / 4; }
     video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Оверлей 1: Круг для тарелки */
     .guide-circle {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: 75%; height: 75%; border: 3px dashed rgba(255, 255, 255, 0.9); border-radius: 50%;
       box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52); pointer-events: none;
     }
-    .guide-text {
-      position: absolute; top: 12px; left: 0; width: 100%; text-align: center;
-      font-size: 13px; font-weight: 500; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); pointer-events: none;
+
+    /* Оверлей 2: Прямоугольник для листа анализов */
+    .guide-doc {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 84%; height: 86%; border: 2px dashed #38bdf8; border-radius: 10px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); pointer-events: none; display: none;
     }
 
-    .key-box { margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
-    .key-box input, .key-box select { width: 100%; background: #1f2937; border: 1px solid #374151; color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+    /* Оверлей 3: Силуэт для зеркала */
+    .guide-mirror {
+      position: absolute; inset: 0; pointer-events: none; display: none;
+      align-items: center; justify-content: center;
+    }
+    .mirror-frame {
+      width: 68%; height: 86%; border: 2px dashed #f472b6; border-radius: 40% 40% 16px 16px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+    }
 
-    .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+    .guide-text {
+      position: absolute; top: 10px; left: 8px; right: 8px; text-align: center;
+      font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+      pointer-events: none; z-index: 2;
+    }
+
+    /* Кнопки */
+    .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
     .btn-primary { background: #10b981; color: #fff; }
-    .btn-secondary { background: #374151; color: #fff; }
+    .btn-secondary { background: #334155; color: #fff; }
+    .btn-ghost { background: #1e293b; color: #94a3b8; border: 1px solid #334155; font-size: 12px; padding: 8px; }
     .btn:disabled { opacity: 0.5; }
 
-    .card { background: #1f2937; border-radius: 16px; padding: 14px; margin-top: 8px; display: none; }
-    .total-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #374151; padding-bottom: 10px; margin-bottom: 10px; }
+    /* Карточка результатов */
+    .card { background: #1e293b; border-radius: 16px; padding: 14px; margin-top: 8px; display: none; }
+    .total-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 10px; }
     .total-kcal { font-size: 22px; font-weight: 800; color: #10b981; }
-    .macros { font-size: 12px; color: #9ca3af; }
+    .macros { font-size: 12px; color: #94a3b8; }
 
-    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #2d3748; gap: 8px; }
+    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #334155; gap: 6px; }
     .item-info { flex: 1; }
     .item-name { font-weight: 600; font-size: 14px; }
-    .item-sub { font-size: 12px; color: #9ca3af; }
+    .item-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
 
-    .size-pills { display: flex; gap: 4px; }
-    .pill { padding: 4px 8px; border-radius: 6px; border: 1px solid #4b5563; background: transparent; color: #d1d5db; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .pill.active { background: #10b981; border-color: #10b981; color: #fff; }
+    /* Контролы количества (штуки или граммы) */
+    .qty-controls { display: flex; align-items: center; gap: 4px; }
+    .pill { padding: 5px 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .pill:active { background: #10b981; }
+    .grams-input {
+      width: 58px; padding: 5px 4px; border-radius: 6px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 12px; font-weight: 700; text-align: center;
+    }
     .del-btn { background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer; padding: 0 4px; }
 
-    .manual-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #4b5563; }
-    .manual-title { font-size: 12px; color: #9ca3af; margin-bottom: 6px; }
+    /* Ручное добавление */
+    .manual-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #475569; }
+    .manual-title { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
     .manual-row { display: flex; gap: 6px; }
-    .manual-row select, .manual-row input { background: #111827; border: 1px solid #374151; color: #fff; padding: 8px; border-radius: 8px; font-size: 13px; }
+    .manual-row select, .manual-row input { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 8px; border-radius: 8px; font-size: 13px; }
     .manual-row select { flex: 2; }
-    .manual-row input[type="number"] { flex: 1; width: 70px; }
+    .manual-row input[type="number"] { flex: 1; width: 65px; }
     .add-btn { background: #3b82f6; color: #fff; border: none; border-radius: 8px; padding: 0 12px; font-weight: 700; cursor: pointer; }
 
-    .status { text-align: center; font-size: 13px; color: #fbbf24; margin: 8px 0; min-height: 18px; word-break: break-word; }
-    .disclaimer { margin-top: 18px; font-size: 11px; color: #6b7280; text-align: center; }
+    /* Стили для Анализов и Зеркала */
+    .section-title { font-size: 15px; font-weight: 700; color: #38bdf8; margin: 0 0 8px; }
+    .mirror-title { color: #f472b6; }
+    .badge-warn { display: inline-block; background: rgba(239, 68, 68, 0.2); color: #fca5a5; padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .badge-ok { display: inline-block; background: rgba(16, 185, 129, 0.2); color: #6ee7b7; padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .block-item { background: #0f172a; padding: 10px; border-radius: 10px; margin-bottom: 8px; font-size: 13px; line-height: 1.4; }
+    .med-note { font-size: 11px; color: #fbbf24; background: rgba(251, 191, 36, 0.1); padding: 8px; border-radius: 8px; margin-top: 8px; }
+
+    .status { text-align: center; font-size: 13px; color: #fbbf24; margin: 6px 0 8px; min-height: 18px; word-break: break-word; }
+    .disclaimer { margin-top: 16px; font-size: 11px; color: #64748b; text-align: center; }
   </style>
 </head>
 <body>
 
 <div class="app">
-  <h2>Сканер тарелки (Тест)</h2>
+  <h2>AI Сканер: Еда · Анализы · Зеркало</h2>
 
-  <div class="key-box">
+  <div class="top-config">
     <input type="password" id="apiKeyInput" placeholder="Вставьте Groq API ключ (gsk_...)" />
     <select id="modelSelect">
       <option value="qwen/qwen3.8-27b">Модель: qwen/qwen3.8-27b (Vision)</option>
@@ -74,38 +131,51 @@
     </select>
   </div>
 
-  <div class="plate-toggle">
+  <!-- Переключатель 3 режимов камеры -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('food', this)">🍽️ Тарелка</button>
+    <button class="mode-tab" onclick="switchMode('labs', this)">🩺 Анализы</button>
+    <button class="mode-tab" onclick="switchMode('mirror', this)">🪞 Зеркало</button>
+  </div>
+
+  <!-- Размер тарелки (виден только в режиме Тарелка) -->
+  <div class="plate-toggle" id="plateToggle">
     <button class="plate-btn active" data-scale="1.0" onclick="setPlate(this)">Обычная (~25 см)</button>
     <button class="plate-btn" data-scale="0.65" onclick="setPlate(this)">Маленькая (~18 см)</button>
   </div>
 
-  <div class="camera-box">
+  <!-- Окно камеры с динамическими рамками -->
+  <div class="camera-box" id="cameraBox">
     <video id="video" autoplay playsinline muted></video>
-    <div class="guide-circle"></div>
-    <div class="guide-text">Впишите края тарелки в круг</div>
+    <div class="guide-circle" id="guideCircle"></div>
+    <div class="guide-doc" id="guideDoc"></div>
+    <div class="guide-mirror" id="guideMirror"><div class="mirror-frame"></div></div>
+    <div class="guide-text" id="guideText">Впишите края тарелки в круг</div>
   </div>
 
-  <div class="status" id="status">Вставьте ключ и нажмите «Включить камеру»</div>
+  <div class="status" id="status">Нажмите «1. Включить заднюю камеру»</div>
 
   <button class="btn btn-primary" id="startBtn" onclick="startCamera()">1. Включить заднюю камеру</button>
-  <button class="btn btn-primary" id="scanBtn" onclick="captureAndAnalyze()" style="display:none;">2. Рассчитать калории</button>
-  <button class="btn btn-secondary" id="resetBtn" onclick="resetCamera()" style="display:none;">Снять другое блюдо</button>
+  <button class="btn btn-primary" id="scanBtn" onclick="captureAndAnalyze()" style="display:none;">2. Рассчитать блюдо</button>
+  <button class="btn btn-secondary" id="resetBtn" onclick="resetCamera()" style="display:none;">Сделать новый снимок</button>
+  <button class="btn btn-ghost" id="clearMirrorBtn" onclick="clearSavedMirror()" style="display:none;">Сбросить сохранённое фото «Было»</button>
 
-  <canvas id="canvas" width="512" height="512" style="display:none;"></canvas>
+  <canvas id="canvas" style="display:none;"></canvas>
 
-  <div class="card" id="resultCard">
+  <!-- Карточка 1: Результат по ЕДЕ -->
+  <div class="card" id="foodCard">
     <div class="total-bar">
       <div>
         <div class="total-kcal" id="totalKcal">0 ккал</div>
         <div class="macros" id="totalMacros">Б: 0г · Ж: 0г · У: 0г</div>
       </div>
-      <div style="font-size:11px; color:#9ca3af; text-align:right;">Нажмите S/M/L<br>для правки веса</div>
+      <div style="font-size:11px; color:#94a3b8; text-align:right;">Штуки: +/-<br>Блюда: граммы</div>
     </div>
 
     <div id="itemsList"></div>
 
     <div class="manual-box">
-      <div class="manual-title">Не учтён овощ, фрукт или масло? Добавьте вручную:</div>
+      <div class="manual-title">Добавить вручную (овощ, фрукт, соус — 0 токенов):</div>
       <div class="manual-row">
         <select id="quickFood">
           <option value="Яблоко|52|0.3|0.2|14">Яблоко (52 ккал/100г)</option>
@@ -122,12 +192,26 @@
     </div>
   </div>
 
+  <!-- Карточка 2: Результат по АНАЛИЗАМ -->
+  <div class="card" id="labsCard">
+    <div class="section-title">🩺 Разбор показателей для питания</div>
+    <div id="labsContent"></div>
+    <div class="med-note">⚠️ Справочная информация для настройки рациона. Не является диагнозом — для лечения обратитесь к врачу.</div>
+  </div>
+
+  <!-- Карточка 3: Результат по ЗЕРКАЛУ -->
+  <div class="card" id="mirrorCard">
+    <div class="section-title mirror-title">🪞 Оценка прогресса и акцент упражнений</div>
+    <div id="mirrorContent"></div>
+  </div>
+
   <div class="disclaimer">
     This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.
   </div>
 </div>
 
 <script>
+  let currentMode = 'food'; // 'food' | 'labs' | 'mirror'
   let plateMultiplier = 1.0;
   let detectedItems = [];
   let stream = null;
@@ -148,54 +232,104 @@
     if (key) loadAvailableModels(key);
   });
 
-  // Автоматически подгружаем список доступных моделей для вашего ключа Groq
   async function loadAvailableModels(apiKey) {
     try {
       const modelsUrl = ["https:/", "api.groq.com", "openai", "v1", "models"].join("/");
-      const res = await fetch(modelsUrl, {
-        headers: { "Authorization": "Bearer " + apiKey }
-      });
+      const res = await fetch(modelsUrl, { headers: { "Authorization": "Bearer " + apiKey } });
       const data = await res.json();
       if (data && Array.isArray(data.data)) {
         const currentVal = modelSelect.value;
-        const existingValues = Array.from(modelSelect.options).map(o => o.value);
+        const existing = Array.from(modelSelect.options).map(o => o.value);
         data.data.forEach(m => {
-          if (!existingValues.includes(m.id) && !m.id.includes("whisper") && !m.id.includes("guard") && !m.id.includes("orpheus")) {
+          if (!existing.includes(m.id) && !m.id.includes("whisper") && !m.id.includes("guard") && !m.id.includes("orpheus")) {
             const opt = document.createElement('option');
             opt.value = m.id;
-            opt.textContent = "Доступна в аккаунте: " + m.id;
+            opt.textContent = "Доступна: " + m.id;
             modelSelect.appendChild(opt);
           }
         });
         modelSelect.value = currentVal;
       }
-    } catch (e) {
-      // Игнорируем ошибку автоподгрузки списка
+    } catch (e) {}
+  }
+
+  if (apiKeyInput.value.trim()) loadAvailableModels(apiKeyInput.value.trim());
+
+  function switchMode(mode, btn) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+
+    const cameraBox = document.getElementById('cameraBox');
+    const guideCircle = document.getElementById('guideCircle');
+    const guideDoc = document.getElementById('guideDoc');
+    const guideMirror = document.getElementById('guideMirror');
+    const guideText = document.getElementById('guideText');
+    const plateToggle = document.getElementById('plateToggle');
+    const scanBtn = document.getElementById('scanBtn');
+    const clearMirrorBtn = document.getElementById('clearMirrorBtn');
+
+    // Скрываем старые карточки результатов
+    document.getElementById('foodCard').style.display = 'none';
+    document.getElementById('labsCard').style.display = 'none';
+    document.getElementById('mirrorCard').style.display = 'none';
+    clearMirrorBtn.style.display = 'none';
+
+    if (mode === 'food') {
+      cameraBox.classList.remove('portrait-box');
+      guideCircle.style.display = 'block';
+      guideDoc.style.display = 'none';
+      guideMirror.style.display = 'none';
+      plateToggle.style.display = 'flex';
+      guideText.textContent = 'Впишите края тарелки в круг';
+      scanBtn.textContent = '2. Рассчитать блюдо';
+    } else if (mode === 'labs') {
+      cameraBox.classList.add('portrait-box');
+      guideCircle.style.display = 'none';
+      guideDoc.style.display = 'block';
+      guideMirror.style.display = 'none';
+      plateToggle.style.display = 'none';
+      guideText.textContent = 'Поместите бланк анализов в рамку (чётко и без бликов)';
+      scanBtn.textContent = '2. Расшифровать анализы';
+    } else if (mode === 'mirror') {
+      cameraBox.classList.add('portrait-box');
+      guideCircle.style.display = 'none';
+      guideDoc.style.display = 'none';
+      guideMirror.style.display = 'flex';
+      plateToggle.style.display = 'none';
+      const hasPrev = !!localStorage.getItem('mirror_prev_img');
+      guideText.textContent = hasPrev
+        ? 'Встаньте в ту же позу для сравнения «Было / Стало» (лицо можно не снимать)'
+        : 'Встаньте в контур (держите камеру на уровне груди, лицо не обязательно)';
+      scanBtn.textContent = hasPrev ? '2. Сравнить прогресс и дать упражнения' : '2. Оценить форму и подобрать упражнения';
+      if (hasPrev) clearMirrorBtn.style.display = 'block';
     }
   }
 
-  if (apiKeyInput.value.trim()) {
-    loadAvailableModels(apiKeyInput.value.trim());
+  function clearSavedMirror() {
+    localStorage.removeItem('mirror_prev_img');
+    document.getElementById('clearMirrorBtn').style.display = 'none';
+    statusEl.textContent = 'Предыдущее фото удалено. Следующий снимок станет новой точкой отсчёта.';
   }
 
   function setPlate(btn) {
     document.querySelectorAll('.plate-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     plateMultiplier = parseFloat(btn.dataset.scale);
-    renderItems();
+    renderFoodItems();
   }
 
   async function startCamera() {
     try {
-      statusEl.textContent = "Запуск камеры...";
+      statusEl.textContent = "Запуск задней камеры...";
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1024 }, height: { ideal: 1024 } },
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 1280 } },
         audio: false
       });
       video.srcObject = stream;
       document.getElementById('startBtn').style.display = 'none';
       document.getElementById('scanBtn').style.display = 'block';
-      statusEl.textContent = "Наведите круг на тарелку и нажмите «Рассчитать»";
+      statusEl.textContent = "Камера активна. Наведите и нажмите кнопку расчёта.";
     } catch (err) {
       statusEl.textContent = "Ошибка камеры: нужен HTTPS и разрешение в Safari.";
       alert("Не удалось открыть камеру: " + err.message);
@@ -203,9 +337,42 @@
   }
 
   function resetCamera() {
-    document.getElementById('resultCard').style.display = 'none';
+    document.getElementById('foodCard').style.display = 'none';
+    document.getElementById('labsCard').style.display = 'none';
+    document.getElementById('mirrorCard').style.display = 'none';
     document.getElementById('resetBtn').style.display = 'none';
     startCamera();
+  }
+
+  function grabVideoFrame(targetW, targetH, maskTopFace) {
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = targetW;
+    tmpCanvas.height = targetH;
+    const ctx = tmpCanvas.getContext('2d');
+
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const targetRatio = targetW / targetH;
+    const videoRatio = vw / vh;
+
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    if (videoRatio > targetRatio) {
+      sw = vh * targetRatio;
+      sx = (vw - sw) / 2;
+    } else {
+      sh = vw / targetRatio;
+      sy = (vh - sh) / 2;
+    }
+
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+    // Автоматически закрываем верхние 15% кадра в режиме зеркала для приватности лица
+    if (maskTopFace) {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, targetW, Math.round(targetH * 0.15));
+    }
+
+    return tmpCanvas;
   }
 
   async function captureAndAnalyze() {
@@ -217,22 +384,45 @@
 
     const scanBtn = document.getElementById('scanBtn');
     scanBtn.disabled = true;
-    statusEl.textContent = "Сжимаем фото и отправляем в Groq...";
+    statusEl.textContent = "Подготовка снимка и отправка в Groq...";
 
-    const ctx = canvas.getContext('2d');
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    const minSide = Math.min(vw, vh);
-    const sx = (vw - minSide) / 2;
-    const sy = (vh - minSide) / 2;
+    let base64Image = "";
+    let prompt = "";
 
-    ctx.drawImage(video, sx, sy, minSide, minSide, 0, 0, 512, 512);
+    if (currentMode === 'food') {
+      const c = grabVideoFrame(512, 512, false);
+      base64Image = c.toDataURL('image/jpeg', 0.75);
+      prompt = 'Analyze food inside the dashed circle (75% of image = 25cm dinner plate). CRITICAL: If items are countable (e.g. 3-4 pasta pieces, 1 sandwich, 2 eggs, nuggets, fruits), count EXACT pieces and set mode="pieces", count=N, unit_grams=grams_per_1_piece. Do NOT assume a full serving if only a few pieces are present! For bulk foods (soup, porridge, salad, puree), set mode="bulk", count=1, unit_grams=estimated_total_grams based on % of plate area covered. Reply ONLY valid JSON in Russian: {"items":[{"name":"название","mode":"pieces","count":4,"unit_grams":6,"kcal_100":150,"p_100":5,"f_100":1,"c_100":30}]}';
+    } else if (currentMode === 'labs') {
+      const c = grabVideoFrame(768, 1024, false);
+      base64Image = c.toDataURL('image/jpeg', 0.82);
+      prompt = 'Read this medical lab test image. Extract ONLY markers relevant to weight loss/metabolism (glucose, insulin, TSH, ferritin, vitamin D, cholesterol, ALT, AST, HbA1c) and any out-of-range values. Do NOT diagnose. Give brief nutrition adjustments in Russian. Reply ONLY valid JSON: {"markers":[{"name":"показатель","value":"значение","status":"норма/повышен/понижен"}],"diet_tips":["совет по питанию 1","совет 2"]}';
+    } else if (currentMode === 'mirror') {
+      const currentShot = grabVideoFrame(384, 512, true);
+      const currentDataUrl = currentShot.toDataURL('image/jpeg', 0.75);
+      const prevDataUrl = localStorage.getItem('mirror_prev_img');
+
+      if (prevDataUrl) {
+        // Склеиваем коллаж «Было» (слева) и «Стало» (справа) в один кадр 768x512 для экономии токенов
+        const prevImg = new Image();
+        await new Promise(resolve => { prevImg.onload = resolve; prevImg.src = prevDataUrl; });
+        canvas.width = 768;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(prevImg, 0, 0, 384, 512);
+        ctx.drawImage(currentShot, 384, 0, 384, 512);
+        base64Image = canvas.toDataURL('image/jpeg', 0.75);
+        prompt = 'Compare BEFORE (left) and AFTER (right) fitness progress photos. Note visual body changes (waist, posture, tone) encouragingly and recommend 3-4 targeted exercises. Reply ONLY valid JSON in Russian: {"progress_summary":"оценка изменений","focus_zones":["зона 1","зона 2"],"exercises":[{"name":"упражнение","sets":"3x15","why":"зачем"}]}';
+      } else {
+        base64Image = currentDataUrl;
+        prompt = 'Assess body composition and posture from this mirror photo encouragingly to help plan weight loss workouts. Recommend 3-4 targeted exercises. Reply ONLY valid JSON in Russian: {"progress_summary":"стартовая оценка формы и осанки","focus_zones":["зона 1","зона 2"],"exercises":[{"name":"упражнение","sets":"3x15","why":"на что влияет"}]}';
+      }
+
+      // Сохраняем текущий снимок как базовый для следующего сравнения
+      localStorage.setItem('mirror_prev_img', currentDataUrl);
+    }
 
     if (stream) stream.getTracks().forEach(t => t.stop());
-
-    const base64Image = canvas.toDataURL('image/jpeg', 0.72);
-
-    const prompt = 'Analyze food inside the dashed circle (75% of image = standard 25cm dinner plate). Estimate grams and macros using plate scale. Reply ONLY valid JSON in Russian, no markdown: {"items":[{"name":"продукт","grams":150,"kcal":200,"p":20,"f":5,"c":15}]}';
 
     const endpoint = ["https:/", "api.groq.com", "openai", "v1", "chat", "completions"].join("/");
 
@@ -253,7 +443,7 @@
             ]
           }],
           temperature: 0.2,
-          max_tokens: 450,
+          max_tokens: 600,
           response_format: { type: "json_object" }
         })
       });
@@ -262,75 +452,99 @@
       if (data.error) throw new Error(data.error.message);
 
       let rawContent = data.choices[0].message.content || "{}";
-      // Убираем возможные теги размышлений <think>...</think> у Qwen
       rawContent = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-
       const parsed = JSON.parse(rawContent);
-      detectedItems = (parsed.items || []).map(item => ({
-        ...item,
-        sizeFactor: 1.0,
-        isManual: false
-      }));
 
-      statusEl.textContent = "Готово! Можно уточнить порции ниже.";
-      document.getElementById('resultCard').style.display = 'block';
       scanBtn.style.display = 'none';
       scanBtn.disabled = false;
       document.getElementById('resetBtn').style.display = 'block';
 
-      renderItems();
+      if (currentMode === 'food') {
+        detectedItems = (parsed.items || []).map(it => ({
+          name: it.name || "Блюдо",
+          mode: it.mode === "pieces" ? "pieces" : "bulk",
+          count: Number(it.count) || 1,
+          unitGrams: Number(it.unit_grams) || 100,
+          kcal100: Number(it.kcal_100) || 120,
+          p100: Number(it.p_100) || 5,
+          f100: Number(it.f_100) || 3,
+          c100: Number(it.c_100) || 15,
+          isManual: false
+        }));
+        statusEl.textContent = "Готово! Поправьте штуки (+/-) или граммы при необходимости.";
+        document.getElementById('foodCard').style.display = 'block';
+        renderFoodItems();
+      } else if (currentMode === 'labs') {
+        statusEl.textContent = "Анализы распознаны.";
+        renderLabs(parsed);
+      } else if (currentMode === 'mirror') {
+        statusEl.textContent = "Оценка формы готова! Фото сохранено в браузере для будущего сравнения.";
+        document.getElementById('clearMirrorBtn').style.display = 'block';
+        renderMirror(parsed);
+      }
     } catch (err) {
       statusEl.textContent = "Ошибка Groq: " + err.message;
       scanBtn.disabled = false;
     }
   }
 
-  function changeSize(index, factor) {
-    detectedItems[index].sizeFactor = factor;
-    renderItems();
+  // Изменение количества штук (+1 / -1)
+  function changePieceCount(idx, delta) {
+    const next = detectedItems[idx].count + delta;
+    if (next >= 1) {
+      detectedItems[idx].count = next;
+      renderFoodItems();
+    }
   }
 
-  function removeItem(index) {
-    detectedItems.splice(index, 1);
-    renderItems();
+  // Прямой ввод граммов для больших блюд
+  function changeBulkGrams(idx, newGrams) {
+    const val = parseFloat(newGrams);
+    if (!isNaN(val) && val >= 0) {
+      // Компенсируем множитель тарелки, чтобы в поле отображалось ровно то, что ввёл пользователь
+      const mult = detectedItems[idx].isManual ? 1.0 : plateMultiplier;
+      detectedItems[idx].unitGrams = val / mult;
+      renderFoodItems();
+    }
+  }
+
+  function removeItem(idx) {
+    detectedItems.splice(idx, 1);
+    renderFoodItems();
   }
 
   function addManualItem() {
     const parts = document.getElementById('quickFood').value.split('|');
-    const name = parts[0];
-    const kcal100 = parseFloat(parts[1]);
-    const p100 = parseFloat(parts[2]);
-    const f100 = parseFloat(parts[3]);
-    const c100 = parseFloat(parts[4]);
     const grams = parseFloat(document.getElementById('quickGrams').value) || 100;
-    const ratio = grams / 100;
-
     detectedItems.push({
-      name: name,
-      grams: grams,
-      kcal: Math.round(kcal100 * ratio),
-      p: +(p100 * ratio).toFixed(1),
-      f: +(f100 * ratio).toFixed(1),
-      c: +(c100 * ratio).toFixed(1),
-      sizeFactor: 1.0,
+      name: parts[0],
+      mode: "bulk",
+      count: 1,
+      unitGrams: grams,
+      kcal100: parseFloat(parts[1]),
+      p100: parseFloat(parts[2]),
+      f100: parseFloat(parts[3]),
+      c100: parseFloat(parts[4]),
       isManual: true
     });
-    renderItems();
+    renderFoodItems();
   }
 
-  function renderItems() {
+  function renderFoodItems() {
     const listEl = document.getElementById('itemsList');
     listEl.innerHTML = "";
 
     let totalKcal = 0, totalP = 0, totalF = 0, totalC = 0;
 
     detectedItems.forEach((item, idx) => {
-      const mult = item.isManual ? 1.0 : (plateMultiplier * item.sizeFactor);
-      const g = Math.round(item.grams * mult);
-      const kcal = Math.round(item.kcal * mult);
-      const p = +(item.p * mult).toFixed(1);
-      const f = +(item.f * mult).toFixed(1);
-      const c = +(item.c * mult).toFixed(1);
+      const mult = item.isManual ? 1.0 : plateMultiplier;
+      const totalGrams = Math.round(item.count * item.unitGrams * mult);
+      const ratio = totalGrams / 100;
+
+      const kcal = Math.round(item.kcal100 * ratio);
+      const p = +(item.p100 * ratio).toFixed(1);
+      const f = +(item.f100 * ratio).toFixed(1);
+      const c = +(item.c100 * ratio).toFixed(1);
 
       totalKcal += kcal;
       totalP += p;
@@ -345,33 +559,59 @@
 
       const title = document.createElement('div');
       title.className = 'item-name';
-      title.textContent = item.name;
+      title.textContent = item.mode === 'pieces'
+        ? `${item.name} (${item.count} шт)`
+        : item.name;
 
       const sub = document.createElement('div');
       sub.className = 'item-sub';
-      sub.textContent = g + ' г · ' + kcal + ' ккал (Б:' + p + ' Ж:' + f + ' У:' + c + ')';
+      sub.textContent = `${totalGrams} г · ${kcal} ккал (Б:${p} Ж:${f} У:${c})`;
 
       info.appendChild(title);
       info.appendChild(sub);
       row.appendChild(info);
 
-      if (!item.isManual) {
-        const pills = document.createElement('div');
-        pills.className = 'size-pills';
-        const sizes = [
-          { label: 'S', val: 0.7 },
-          { label: 'M', val: 1.0 },
-          { label: 'L', val: 1.4 }
-        ];
-        sizes.forEach(s => {
-          const btn = document.createElement('button');
-          btn.className = 'pill' + (item.sizeFactor === s.val ? ' active' : '');
-          btn.textContent = s.label;
-          btn.onclick = () => changeSize(idx, s.val);
-          pills.appendChild(btn);
-        });
-        row.appendChild(pills);
+      const controls = document.createElement('div');
+      controls.className = 'qty-controls';
+
+      if (item.mode === 'pieces' && !item.isManual) {
+        const minusBtn = document.createElement('button');
+        minusBtn.className = 'pill';
+        minusBtn.textContent = '-';
+        minusBtn.onclick = () => changePieceCount(idx, -1);
+
+        const countLabel = document.createElement('span');
+        countLabel.style.fontSize = '12px';
+        countLabel.style.fontWeight = '700';
+        countLabel.style.minWidth = '24px';
+        countLabel.style.textAlign = 'center';
+        countLabel.textContent = item.count;
+
+        const plusBtn = document.createElement('button');
+        plusBtn.className = 'pill';
+        plusBtn.textContent = '+';
+        plusBtn.onclick = () => changePieceCount(idx, 1);
+
+        controls.appendChild(minusBtn);
+        controls.appendChild(countLabel);
+        controls.appendChild(plusBtn);
+      } else {
+        const gInput = document.createElement('input');
+        gInput.type = 'number';
+        gInput.className = 'grams-input';
+        gInput.value = totalGrams;
+        gInput.onchange = (e) => changeBulkGrams(idx, e.target.value);
+
+        const gLabel = document.createElement('span');
+        gLabel.style.fontSize = '11px';
+        gLabel.style.color = '#94a3b8';
+        gLabel.textContent = 'г';
+
+        controls.appendChild(gInput);
+        controls.appendChild(gLabel);
       }
+
+      row.appendChild(controls);
 
       const delBtn = document.createElement('button');
       delBtn.className = 'del-btn';
@@ -383,7 +623,51 @@
     });
 
     document.getElementById('totalKcal').textContent = Math.round(totalKcal) + ' ккал';
-    document.getElementById('totalMacros').textContent = 'Б: ' + totalP.toFixed(1) + 'г · Ж: ' + totalF.toFixed(1) + 'г · У: ' + totalC.toFixed(1) + 'г';
+    document.getElementById('totalMacros').textContent = `Б: ${totalP.toFixed(1)}г · Ж: ${totalF.toFixed(1)}г · У: ${totalC.toFixed(1)}г`;
+  }
+
+  function renderLabs(data) {
+    const box = document.getElementById('labsContent');
+    box.innerHTML = "";
+
+    (data.markers || []).forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'block-item';
+      const isOk = (m.status || '').toLowerCase().includes('норм');
+      div.innerHTML = `<strong>${m.name}</strong>: ${m.value} <span class="${isOk ? 'badge-ok' : 'badge-warn'}">${m.status}</span>`;
+      box.appendChild(div);
+    });
+
+    if (Array.isArray(data.diet_tips) && data.diet_tips.length) {
+      const tipsDiv = document.createElement('div');
+      tipsDiv.className = 'block-item';
+      tipsDiv.innerHTML = `<strong>Как учесть в рационе:</strong><br>• ` + data.diet_tips.join('<br>• ');
+      box.appendChild(tipsDiv);
+    }
+
+    document.getElementById('labsCard').style.display = 'block';
+  }
+
+  function renderMirror(data) {
+    const box = document.getElementById('mirrorContent');
+    box.innerHTML = "";
+
+    const sumDiv = document.createElement('div');
+    sumDiv.className = 'block-item';
+    sumDiv.innerHTML = `<strong>Оценка:</strong> ${data.progress_summary || ''}`;
+    if (Array.isArray(data.focus_zones) && data.focus_zones.length) {
+      sumDiv.innerHTML += `<br><span style="color:#f472b6; font-size:12px;">Зоны акцента: ${data.focus_zones.join(', ')}</span>`;
+    }
+    box.appendChild(sumDiv);
+
+    (data.exercises || []).forEach(ex => {
+      const exDiv = document.createElement('div');
+      exDiv.className = 'block-item';
+      exDiv.innerHTML = `<strong>${ex.name}</strong> (${ex.sets || '3x15'})<br><span style="color:#94a3b8;">${ex.why || ''}</span>`;
+      box.appendChild(exDiv);
+    });
+
+    document.getElementById('mirrorCard').style.display = 'block';
   }
 </script>
 </body>
