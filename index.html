@@ -430,14 +430,14 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
 </div>
 
 <div id="bottomLanguage" style="position:fixed;right:10px;bottom:calc(67px + env(safe-area-inset-bottom));z-index:41;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:4px 7px;box-shadow:0 2px 10px rgba(0,0,0,.08);font-size:11px"><button type="button" onclick="setLanguage('ru')" style="border:0;background:transparent;font-weight:800;padding:3px 5px">RU</button><span style="color:var(--muted)">|</span><button type="button" onclick="setLanguage('it')" style="border:0;background:transparent;font-weight:800;padding:3px 5px">IT</button></div>
-<nav class="nav">
- <button class="active" id="nv-home" onclick="goTab('home')"><span class="ic">⌂</span><span>Главная</span></button>
- <button id="nv-plate" onclick="goTab('plate')"><span class="ic">🍽️</span><span>Еда</span></button>
- <button id="nv-body" onclick="goTab('body')"><span class="ic">🪞</span><span>Зеркало</span></button>
- <button id="nv-nutrition" onclick="goTab('nutrition')"><span class="ic">🥗</span><span>Питание</span></button>
- <button id="nv-journal" onclick="goTab('journal')"><span class="ic">📔</span><span>Дневник</span></button>
- <button id="nv-progress" onclick="goTab('progress')"><span class="ic">📈</span><span>Аналитика</span></button>
- <button id="nv-settings" onclick="goTab('settings')"><span class="ic">⚙️</span><span>Настройки</span></button>
+<nav class="nav" translate="no" lang="ru">
+ <button class="active" id="nv-home" onclick="goTab('home')"><span class="ic">⌂</span><span id="nav-label-home">Главная</span></button>
+ <button id="nv-plate" onclick="goTab('plate')"><span class="ic">🍽️</span><span id="nav-label-plate">Еда</span></button>
+ <button id="nv-body" onclick="goTab('body')"><span class="ic">🪞</span><span id="nav-label-body">Зеркало</span></button>
+ <button id="nv-nutrition" onclick="goTab('nutrition')"><span class="ic">🥗</span><span id="nav-label-nutrition">Питание</span></button>
+ <button id="nv-journal" onclick="goTab('journal')"><span class="ic">📔</span><span id="nav-label-journal">Дневник</span></button>
+ <button id="nv-progress" onclick="goTab('progress')"><span class="ic">📈</span><span id="nav-label-progress">Аналитика</span></button>
+ <button id="nv-settings" onclick="goTab('settings')"><span class="ic">⚙️</span><span id="nav-label-settings">Настройки</span></button>
 </nav>
 
 <script>
@@ -1000,13 +1000,21 @@ const EN_RU={"This is for informational purposes only. For medical advice or dia
 const EN_IT={"This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.":"Queste informazioni hanno solo scopo informativo. Per consigli o diagnosi mediche, consulta un professionista. Le risposte dell’IA possono contenere errori.",Home:'Inizio',Food:'Alimentazione',Body:'Specchio',Plan:'Piano',Journal:'Diario',Progress:'Progressi',Settings:'Impostazioni','Smart Nutrition':'Nutrizione intelligente','Personal Daily Journal':'Diario personale','Progress Analytics':'Analisi dei progressi','Body Mirror':'Specchio del corpo'};
 const sourceText=new WeakMap(),sourceAttrs=new WeakMap();
 function translated(value,lang){const v=String(value);if(lang==='it')return RU_IT[v]||EN_IT[v]||v;return IT_RU[v]||EN_RU[v]||v;}
-function translateNode(node){if(!sourceText.has(node))sourceText.set(node,node.nodeValue);const original=sourceText.get(node);const trimmed=original.trim();if(!trimmed)return;const t=translated(trimmed,currentLang);const next=original.replace(trimmed,t);if(node.nodeValue!==next)node.nodeValue=next;}
+function translateNode(node){if(node.parentElement?.closest?.('.nav'))return;if(!sourceText.has(node))sourceText.set(node,node.nodeValue);const original=sourceText.get(node);const trimmed=original.trim();if(!trimmed)return;const t=translated(trimmed,currentLang);const next=original.replace(trimmed,t);if(node.nodeValue!==next)node.nodeValue=next;}
+function applyBottomNavLanguage(){
+ const labels=currentLang==='it'
+  ? {home:'Inizio',plate:'Cibo',body:'Specchio',nutrition:'Alimentazione',journal:'Diario',progress:'Analisi',settings:'Impostazioni'}
+  : {home:'Главная',plate:'Еда',body:'Зеркало',nutrition:'Питание',journal:'Дневник',progress:'Аналитика',settings:'Настройки'};
+ Object.entries(labels).forEach(([key,value])=>{const el=document.getElementById('nav-label-'+key);if(el)el.textContent=value;});
+ const nav=document.querySelector('.nav');if(nav){nav.setAttribute('translate','no');nav.setAttribute('lang',currentLang);}
+}
 function applyLanguage(){
  if(!localizationReady)return;
  document.documentElement.lang=currentLang;
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(translateNode);
  document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{['placeholder','title','aria-label'].forEach(a=>{if(!el.hasAttribute(a))return;let m=sourceAttrs.get(el);if(!m){m={};sourceAttrs.set(el,m);}if(m[a]===undefined)m[a]=el.getAttribute(a);el.setAttribute(a,translated(m[a],currentLang));});});
  const sel=document.getElementById('language');if(sel)sel.value=currentLang;
+ applyBottomNavLanguage();
  const title=document.querySelector('title');if(title)title.textContent=currentLang==='it'?'LIME & BALANCE — Il tuo ritmo alimentare':'LIME & BALANCE — Твой ритм питания';
 }
 function setLanguage(lang){currentLang=lang==='it'?'it':'ru';localStorage.setItem('lb_lang',currentLang);applyLanguage();renderDayMeals();}
