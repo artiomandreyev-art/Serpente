@@ -171,17 +171,9 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
 
   <div class="top">
     <div class="logo"><span class="logo-dot"></span> LIME & BALANCE</div>
-    <button class="cfg-btn" onclick="document.getElementById('drawer').classList.toggle('open')">⚙️ Ключ</button>
+    <button class="cfg-btn" onclick="goTab('settings')">⚙️ Настройки</button>
   </div>
 
-  <div class="drawer" id="drawer">
-    <label>API Ключ Groq (для камеры тарелки, зеркала и анализов)</label>
-    <input type="password" id="apiKey" placeholder="gsk_..." />
-    <label>Активная Vision-модель</label>
-    <select id="visModel">
-      <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option>
-    </select>
-  </div>
 
   <div class="sun-card">
     <div>
@@ -340,14 +332,14 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
    <button class="btn btn-main" onclick="goTab('plate')">📷 Сканировать еду</button>
    <button class="btn btn-soft" onclick="goTab('journal')">＋ Записать приём</button>
   </div>
-  <div class="action-row"><button class="btn btn-soft" onclick="goTab('body')">🪞 Body Mirror</button><button class="btn btn-soft" onclick="goTab('nutrition')">🥗 Настроить питание</button></div>
+  <div class="action-row"><button class="btn btn-soft" onclick="goTab('body')">🪞 Зеркало тела</button><button class="btn btn-soft" onclick="goTab('nutrition')">🥗 Настроить питание</button></div>
  </div>
  <div class="card"><div class="card-hd">Прогресс сегодня</div><div id="homeSummary" class="muted">Добавьте приёмы пищи и отметьте самочувствие в дневнике.</div></div>
  <div class="safe-note">Расчёты и записи хранятся локально на этом устройстве. AI-анализ запускается только по вашему действию.</div>
 </div>
 
 <div class="tab" id="tab-nutrition">
- <div class="section-title">Smart Nutrition</div>
+ <div class="section-title">Умное питание</div>
  <div class="card">
   <div class="card-hd">Профиль и расчёт потребностей</div>
   <div class="two">
@@ -370,7 +362,7 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
 </div>
 
 <div class="tab" id="tab-journal">
- <div class="section-title">Personal Daily Journal</div>
+ <div class="section-title">Личный дневник</div>
  <div class="card">
   <div class="card-hd">Питание <span class="pill" id="journalDate"></span></div>
   <div class="two">
@@ -401,17 +393,18 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
 </div>
 
 <div class="tab" id="tab-progress">
- <div class="section-title">Progress Analytics</div>
+ <div class="section-title">Аналитика прогресса</div>
  <div class="card"><div class="card-hd">Период</div><select id="aPeriod" onchange="renderAnalytics()"><option value="7">7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option></select></div>
  <div class="card"><div class="card-hd">Динамика веса</div><canvas id="weightChart" class="chart" width="640" height="160"></canvas><div id="weightStats" class="muted"></div></div>
  <div class="card"><div class="card-hd">Питание и привычки</div><div id="analyticsSummary" class="muted"></div></div>
 </div>
 
 <div class="tab" id="tab-settings">
- <div class="section-title">Settings</div>
+ <div class="section-title">Настройки</div>
  <div class="card">
   <div class="card-hd">AI и Groq API</div>
-  <div class="field"><label>Личный Groq API Key</label><input id="settingsKey" type="password" placeholder="gsk_…"></div>
+  <div class="field"><label>Личный ключ API Groq</label><input id="settingsKey" type="password" placeholder="gsk_…"></div>
+  <div class="field"><label>Модель для анализа изображений</label><select id="visModel"><option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option></select></div>
   <div class="action-row"><button class="btn btn-soft" onclick="toggleKeyVisibility()">Показать / скрыть</button><button class="btn btn-main" onclick="saveGroqKey()">Сохранить ключ</button></div>
   <button class="btn btn-soft" onclick="testGroq()">Проверить соединение</button>
   <div id="groqStatus" class="muted">Ключ не проверен.</div>
@@ -438,13 +431,13 @@ body.dark .hero{background:linear-gradient(135deg,#25382c,#1c2921);border-color:
 
 <div id="bottomLanguage" style="position:fixed;right:10px;bottom:calc(67px + env(safe-area-inset-bottom));z-index:41;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:4px 7px;box-shadow:0 2px 10px rgba(0,0,0,.08);font-size:11px"><button type="button" onclick="setLanguage('ru')" style="border:0;background:transparent;font-weight:800;padding:3px 5px">RU</button><span style="color:var(--muted)">|</span><button type="button" onclick="setLanguage('it')" style="border:0;background:transparent;font-weight:800;padding:3px 5px">IT</button></div>
 <nav class="nav">
- <button class="active" id="nv-home" onclick="goTab('home')"><span class="ic">⌂</span><span>Home</span></button>
- <button id="nv-plate" onclick="goTab('plate')"><span class="ic">🍽️</span><span>Food</span></button>
- <button id="nv-body" onclick="goTab('body')"><span class="ic">🪞</span><span>Body</span></button>
- <button id="nv-nutrition" onclick="goTab('nutrition')"><span class="ic">🥗</span><span>Plan</span></button>
- <button id="nv-journal" onclick="goTab('journal')"><span class="ic">📔</span><span>Journal</span></button>
- <button id="nv-progress" onclick="goTab('progress')"><span class="ic">📈</span><span>Progress</span></button>
- <button id="nv-settings" onclick="goTab('settings')"><span class="ic">⚙️</span><span>Settings</span></button>
+ <button class="active" id="nv-home" onclick="goTab('home')"><span class="ic">⌂</span><span>Главная</span></button>
+ <button id="nv-plate" onclick="goTab('plate')"><span class="ic">🍽️</span><span>Еда</span></button>
+ <button id="nv-body" onclick="goTab('body')"><span class="ic">🪞</span><span>Зеркало</span></button>
+ <button id="nv-nutrition" onclick="goTab('nutrition')"><span class="ic">🥗</span><span>Питание</span></button>
+ <button id="nv-journal" onclick="goTab('journal')"><span class="ic">📔</span><span>Дневник</span></button>
+ <button id="nv-progress" onclick="goTab('progress')"><span class="ic">📈</span><span>Аналитика</span></button>
+ <button id="nv-settings" onclick="goTab('settings')"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
 <script>
@@ -508,16 +501,13 @@ state = state && typeof state === 'object' && !Array.isArray(state) ? state : {
   weekPlan: null
 };
 
-const keyInp = document.getElementById('apiKey');
+const keyInp = document.getElementById('settingsKey');
 const visSel = document.getElementById('visModel');
-if (localStorage.getItem('groq_test_key')) {
-  keyInp.value = localStorage.getItem('groq_test_key');
-  fetchModels(keyInp.value.trim());
-}
+keyInp.value = localStorage.getItem('groq_test_key') || '';
+if (keyInp.value.trim()) fetchModels(keyInp.value.trim());
 keyInp.addEventListener('change', () => {
   const v = keyInp.value.trim();
   localStorage.setItem('groq_test_key', v);
-  const sk=document.getElementById('settingsKey'); if(sk) sk.value=v;
   if (v) fetchModels(v);
 });
 
@@ -738,7 +728,7 @@ function selectedAILanguage(){return currentLang==='it'?'Italian':'Russian';}
 function aiLanguageRule(){return currentLang==='it'?'Write every user-facing string value in Italian. Keep JSON keys exactly as specified.':'Пиши все текстовые значения ответа на русском языке. Ключи JSON оставляй строго как указано.';}
 async function askVision(prompt, imgUrl) {
   const k = keyInp.value.trim();
-  if (!k) { document.getElementById('drawer').classList.add('open'); throw new Error('Добавьте личный Groq API Key в настройках.'); }
+  if (!k) { goTab('settings'); document.getElementById('settingsKey').focus(); throw new Error('Добавьте личный ключ API Groq в настройках.'); }
   if (groqBusy) throw new Error('Запрос уже выполняется. Подождите.');
   groqBusy = true;
   try {
@@ -982,7 +972,7 @@ function renderLabs(){
  (state.labResults||[]).forEach((r,i)=>{const el=document.createElement('div');el.className='f-row';const txt=document.createElement('span');txt.textContent=[r.name,r.value,r.unit,r.reference,r.date,r.flag].filter(Boolean).join(' · ');const b=document.createElement('button');b.className='m-btn';b.textContent='Удалить';b.onclick=()=>{state.labResults.splice(i,1);saveState();renderLabs()};el.append(txt,b);box.append(el)});
  if(state.labNote){const note=document.createElement('p');note.className='muted';note.textContent=state.labNote;box.append(note)}
 }
-function saveGroqKey(){const v=document.getElementById('settingsKey').value.trim();localStorage.setItem('groq_test_key',v);keyInp.value=v;document.getElementById('groqStatus').textContent=v?'Ключ сохранён локально.':'Ключ удалён.';}
+function saveGroqKey(){const v=document.getElementById('settingsKey').value.trim();localStorage.setItem('groq_test_key',v);keyInp.value=v;if(v)fetchModels(v);document.getElementById('groqStatus').textContent=v?'Ключ сохранён локально.':'Ключ удалён.';}
 function toggleKeyVisibility(){const x=document.getElementById('settingsKey');x.type=x.type==='password'?'text':'password';}
 async function testGroq(){
  const k=document.getElementById('settingsKey').value.trim();if(!k){document.getElementById('groqStatus').textContent='Введите ключ.';return;}
@@ -992,16 +982,22 @@ async function testGroq(){
 function toggleTheme(){document.body.classList.toggle('dark');localStorage.setItem('lb_theme',document.body.classList.contains('dark')?'dark':'light');}
 const RU_IT = {"Home": "Главная", "Food": "Еда", "Body": "Зеркало", "Plan": "Питание", "Journal": "Дневник", "Progress": "Аналитика", "Settings": "Настройки", "Smart Nutrition": "Умное питание", "Personal Daily Journal": "Личный дневник", "Progress Analytics": "Аналитика прогресса", "Body Mirror": "Зеркало тела", "Большая тарелка (~25 см)": "Piatto grande (~25 cm)", "Маленькая (~18 см)": "Piccolo (~18 cm)", "Наведите камеру на блюдо и нажмите кнопку": "Inquadra il piatto e premi il pulsante", "📷 Включить камеру для тарелки": "📷 Attiva la fotocamera per il piatto", "✨ Определить состав и калории": "✨ Analizza ingredienti e calorie", "Состав тарелки": "Ingredienti del piatto", "Добавить подтверждённое блюдо в дневник": "Aggiungi il piatto confermato al diario", "Яблоко (52 ккал)": "Mela (52 kcal)", "Банан (89 ккал)": "Banana (89 kcal)", "Огурец (15 ккал)": "Cetriolo (15 kcal)", "Помидор (20 ккал)": "Pomodoro (20 kcal)", "Хлеб (214 ккал)": "Pane (214 kcal)", "Масло (884 ккал)": "Olio (884 kcal)", "🪞 Зеркало и дистанция": "🪞 Specchio e distanza", "Пол: по снимку": "Sesso: da immagine", "Рост (см)": "Altezza (cm)", "Вес (кг)": "Peso (kg)", "Возраст": "Età", "Срок (месяцев)": "Durata (mesi)", "Масштаб контура (дистанция):": "Scala del contorno (distanza):", "ЛИНИЯ МАКУШКИ": "LINEA DELLA TESTA", "ЛИНИЯ СТОП · ДИСТАНЦИЯ ~2 М": "LINEA DEI PIEDI · DISTANZA ~2 M", "Встаньте так, чтобы макушка и стопы совпали с зелёными линиями": "Posizionati in modo che testa e piedi coincidano con le linee verdi", "Снимок определит пол, пропорции и упражнения": "L'immagine stimerà sesso, proporzioni ed esercizi", "📷 Включить камеру для зеркала": "📷 Attiva la fotocamera per lo specchio", "✨ Оценить форму и подобрать упражнения": "✨ Valuta la forma e suggerisci esercizi", "🩺 Анализы (необязательно)": "🩺 Analisi (facoltative)", "Раз в 6 мес.": "Ogni 6 mesi", "Сфотографируйте любой бланк — система учтёт слабые места в диете. Обновлять нужно раз в полгода.": "Fotografa un referto: il sistema considererà i dati nel piano alimentare. Aggiorna ogni sei mesi.", "Поместите лист анализов в рамку": "Posiziona il referto nella cornice", "📄 Сфотографировать анализы": "📄 Fotografa le analisi", "🔍 Учесть показатели в диете": "🔍 Considera i valori nella dieta", "🥗 План диетолога (6 дней + 1 отдых)": "🥗 Piano alimentare (6 giorni + 1 di riposo)", "Другой выбор блюд на все 6 дней": "Cambia i piatti per tutti i 6 giorni", "Ваш спокойный, устойчивый ритм питания и заботы о себе.": "Il tuo ritmo sereno e sostenibile di alimentazione e cura di sé.", "Цель на день": "Obiettivo giornaliero", "Сегодня записано": "Registrato oggi", "Вода": "Acqua", "Вес": "Peso", "Ваш день": "La tua giornata", "Быстрые действия": "Azioni rapide", "📷 Сканировать еду": "📷 Scansiona il cibo", "＋ Записать приём": "＋ Registra un pasto", "🥗 Настроить питание": "🥗 Imposta l'alimentazione", "Прогресс сегодня": "Progressi di oggi", "Добавьте приёмы пищи и отметьте самочувствие в дневнике.": "Aggiungi i pasti e registra come ti senti nel diario.", "Расчёты и записи хранятся локально на этом устройстве. AI-анализ запускается только по вашему действию.": "Calcoli e registrazioni sono salvati localmente su questo dispositivo. L'analisi AI parte solo su tua richiesta.", "Профиль и расчёт потребностей": "Profilo e fabbisogno", "Пол для формулы": "Sesso per la formula", "Женский": "Femmina", "Мужской": "Maschio", "Не указывать": "Non specificare", "Рост, см": "Altezza, cm", "Целевой вес, кг": "Peso obiettivo, kg", "Активность": "Attività", "Низкая": "Bassa", "Лёгкая (1–3 раза/нед.)": "Leggera (1–3 volte/settimana)", "Умеренная (3–5)": "Moderata (3–5)", "Высокая (6–7)": "Alta (6–7)", "Очень высокая": "Molto alta", "Цель": "Obiettivo", "Поддержание": "Mantenimento", "Плавное снижение": "Dimagrimento graduale", "Плавный набор": "Aumento graduale", "Приёмов пищи": "Pasti al giorno", "Предпочтения питания": "Preferenze alimentari", "Например: средиземноморское, без свинины": "Es. mediterranea, senza maiale", "Аллергии и непереносимость": "Allergie e intolleranze", "Укажите продукты или «нет»": "Indica gli alimenti oppure «nessuna»", "Бюджет на неделю (€)": "Budget settimanale (€)", "Необязательно": "Facoltativo", "Рассчитать ориентиры": "Calcola i valori di riferimento", "Заполните профиль и выполните расчёт. Это ориентир, не медицинское назначение.": "Compila il profilo e calcola i valori. È una stima, non una prescrizione medica.", "План на 7 дней": "Piano di 7 giorni", "Открыть план и заменить блюдо": "Apri il piano e sostituisci un piatto", "Питание": "Alimentazione", "Калории": "Calorie", "Белки, г": "Proteine, g", "Жиры, г": "Grassi, g", "Углеводы, г": "Carboidrati, g", "Название блюда / ингредиенты": "Nome del piatto / ingredienti", "Что вы съели?": "Che cosa hai mangiato?", "Сохранить приём пищи": "Salva il pasto", "Самочувствие и тело": "Benessere e corpo", "Талия, см": "Vita, cm", "Сон, часов": "Sonno, ore", "Энергия (1–5)": "Energia (1–5)", "Настроение (1–5)": "Umore (1–5)", "Активность и заметки": "Attività e note", "Прогулка, тренировка, самочувствие…": "Passeggiata, allenamento, benessere…", "Сохранить дневник дня": "Salva il diario della giornata", "Период": "Periodo", "Динамика веса": "Andamento del peso", "Питание и привычки": "Alimentazione e abitudini", "AI и Groq API": "AI e API Groq", "Личный Groq API Key": "Chiave API Groq personale", "Показать / скрыть": "Mostra / nascondi", "Сохранить ключ": "Salva la chiave", "Проверить соединение": "Verifica connessione", "Ключ не проверен.": "Chiave non verificata.", "Внешний вид и язык": "Aspetto e lingua", "Язык": "Lingua", "Русский": "Russo", "Переключить светлую / тёмную тему": "Cambia tema chiaro / scuro", "Резервная копия и приватность": "Backup e privacy", "Экспорт резервной копии JSON": "Esporta backup JSON", "Импорт резервной копии": "Importa backup", "Удалить все локальные данные": "Elimina tutti i dati locali", "Итого за день:": "Totale giornaliero:", "Заменить это блюдо": "Sostituisci questo piatto", "Завтрак": "Colazione", "Перекус": "Spuntino", "Обед": "Pranzo", "Ужин": "Cena", "Б": "P", "Ж": "G", "У": "C", "Итого": "Totale", "ккал": "kcal", "г": "g"};
 Object.assign(RU_IT,{
+"This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.":"Queste informazioni hanno solo scopo informativo. Per consigli o diagnosi mediche, consulta un professionista. Le risposte dell'IA possono contenere errori.",
 "Овсянка на воде с ягодами и орехами":"Porridge d'avena con frutti di bosco e noci","Омлет из 3 яиц со шпинатом и томатами":"Omelette di 3 uova con spinaci e pomodorini","Творог 5% с яблоком и семенами льна":"Fiocchi di latte 5% con mela e semi di lino","Гречневая каша с яйцом пашот и авокадо":"Grano saraceno con uovo in camicia e avocado","Сырники запечённые с натуральным йогуртом":"Frittelle di ricotta al forno con yogurt naturale","Цельнозерновой тост с лососем и огурцом":"Toast integrale con salmone e cetriolo",
 "Греческий йогурт с горстью миндаля":"Yogurt greco con mandorle","Зелёное яблоко и ломтик твёрдого сыра":"Mela verde e fetta di formaggio stagionato","Кефир 1% с отрубями и ягодами":"Kefir 1% con crusca e frutti di bosco","Хумус с морковными и огуречными палочками":"Hummus con bastoncini di carota e cetriolo","Творожный мусс с какао без сахара":"Mousse di ricotta al cacao senza zucchero",
 "Куриная грудка на гриле с бурым рисом и салатом":"Petto di pollo alla griglia con riso integrale e insalata","Индейка тушёная с гречкой и брокколи на пару":"Tacchino stufato con grano saraceno e broccoli al vapore","Запечённая треска с картофелем и стручковой фасолью":"Merluzzo al forno con patate e fagiolini","Говядина постная с киноа и печёными овощами":"Manzo magro con quinoa e verdure al forno","Суп-пюре из чечевицы и фрикадельки из индейки":"Vellutata di lenticchie con polpette di tacchino","Паста из твёрдых сортов с курицей и томатами":"Pasta integrale con pollo e pomodori",
 "Филе лосося на пару с салатом из свежих овощей":"Filetto di salmone al vapore con insalata fresca","Кальмары тушёные с цветной капустой и зеленью":"Calamari stufati con cavolfiore ed erbe","Запечённая куриная грудка с кабачками и перцем":"Petto di pollo al forno con zucchine e peperoni","Тёплый салат с тунцом, яйцом и фасолью":"Insalata tiepida con tonno, uovo e fagiolini","Белая рыба (хек/минтай) в духовке с брокколи":"Pesce bianco al forno con broccoli",
 "Овсяные хлопья":"Fiocchi d'avena","Черника":"Mirtilli","Грецкий орех":"Noci","Вода":"Acqua","Яйца":"Uova","Шпинат":"Spinaci","Помидоры черри":"Pomodorini","Оливковое масло":"Olio d'oliva","Творог 5%":"Ricotta 5%","Яблоко":"Mela","Семена льна":"Semi di lino","Гречка варёная":"Grano saraceno cotto","Яйцо":"Uovo","Авокадо":"Avocado","Рисовая мука":"Farina di riso","Йогурт греческий 2%":"Yogurt greco 2%","Хлеб ржаной":"Pane di segale","Лосось":"Salmone","Творожный сыр":"Formaggio cremoso","Огурец":"Cetriolo","Миндаль":"Mandorle","Сыр твёрдый":"Formaggio stagionato","Кефир 1%":"Kefir 1%","Овсяные отруби":"Crusca d'avena","Малина":"Lamponi","Хумус":"Hummus","Морковь":"Carota","Творог 0%":"Ricotta 0%","Какао без сахара":"Cacao amaro","Йогурт натуральный":"Yogurt naturale","Куриная грудка готовая":"Petto di pollo cotto","Рис бурый варёный":"Riso integrale cotto","Помидор":"Pomodoro","Индейка готовая":"Tacchino cotto","Брокколи":"Broccoli","Треска готовая":"Merluzzo cotto","Картофель отварной":"Patate lesse","Фасоль стручковая":"Fagiolini","Говядина постная готовая":"Manzo magro cotto","Киноа варёная":"Quinoa cotta","Кабачок":"Zucchina","Перец сладкий":"Peperone","Чечевица варёная":"Lenticchie cotte","Фарш индейки готовый":"Tacchino macinato cotto","Паста цельнозерновая варёная":"Pasta integrale cotta","Томаты":"Pomodori","Лосось готовый":"Salmone cotto","Листья салата":"Lattuga","Лимонный сок":"Succo di limone","Кальмар готовый":"Calamaro cotto","Цветная капуста":"Cavolfiore","Чеснок и зелень":"Aglio ed erbe","Тунец в собственном соку":"Tonno al naturale","Хек/минтай готовый":"Nasello/merluzzo cotto","Лимон":"Limone","Завтрак (25%)":"Colazione (25%)","Перекус (15%)":"Spuntino (15%)","Обед (35%)":"Pranzo (35%)","Ужин (25%)":"Cena (25%)","День 1":"Giorno 1","День 2":"Giorno 2","День 3":"Giorno 3","День 4":"Giorno 4","День 5":"Giorno 5","День 6":"Giorno 6","Вс · Отдых":"Dom · Riposo","Сумма по ингредиентам всех блюд выбранного дня.":"Totale calcolato dagli ingredienti di tutti i pasti del giorno selezionato.","Сегодня выходной от строгих рамок. Взвесьтесь утром и сделайте контрольное фото в зеркале — программа пересчитает норму на новую неделю.":"Oggi è un giorno libero. Pesati al mattino e scatta una foto di controllo: il programma aggiornerà il piano per la nuova settimana.","Вес в воскресенье (кг)":"Peso della domenica (kg)","Обновить вес и пересчитать меню":"Aggiorna il peso e ricalcola il menu"
 });
+Object.assign(RU_IT,{
+  "Главная":"Inizio","Еда":"Cibo","Зеркало":"Specchio","Питание":"Alimentazione","Дневник":"Diario","Аналитика":"Analisi","Настройки":"Impostazioni",
+  "Умное питание":"Nutrizione intelligente","Личный дневник":"Diario personale","Аналитика прогресса":"Analisi dei progressi","Зеркало тела":"Specchio del corpo",
+  "Информация предназначена только для ознакомления. По вопросам медицинских рекомендаций или диагностики обратитесь к специалисту. Ответы ИИ могут содержать ошибки.":"Queste informazioni hanno solo scopo informativo. Per consigli o diagnosi mediche, consulta un professionista. Le risposte dell’IA possono contenere errori."
+});
 const IT_RU=Object.fromEntries(Object.entries(RU_IT).map(([a,b])=>[b,a]));
 localizationReady=true;
-const EN_RU={Home:'Главная',Food:'Еда',Body:'Зеркало',Plan:'Питание',Journal:'Дневник',Progress:'Аналитика',Settings:'Настройки','Smart Nutrition':'Умное питание','Personal Daily Journal':'Личный дневник','Progress Analytics':'Аналитика прогресса','Body Mirror':'Зеркало тела'};
-const EN_IT={Home:'Home',Food:'Alimentazione',Body:'Specchio',Plan:'Piano',Journal:'Diario',Progress:'Progressi',Settings:'Impostazioni','Smart Nutrition':'Nutrizione intelligente','Personal Daily Journal':'Diario personale','Progress Analytics':'Analisi dei progressi','Body Mirror':'Specchio del corpo'};
+const EN_RU={"This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.":"Информация предназначена только для ознакомления. По вопросам медицинских рекомендаций или диагностики обратитесь к специалисту. Ответы ИИ могут содержать ошибки.",Home:'Главная',Food:'Еда',Body:'Зеркало',Plan:'Питание',Journal:'Дневник',Progress:'Аналитика',Settings:'Настройки','Smart Nutrition':'Умное питание','Personal Daily Journal':'Личный дневник','Progress Analytics':'Аналитика прогресса','Body Mirror':'Зеркало тела'};
+const EN_IT={"This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.":"Queste informazioni hanno solo scopo informativo. Per consigli o diagnosi mediche, consulta un professionista. Le risposte dell’IA possono contenere errori.",Home:'Inizio',Food:'Alimentazione',Body:'Specchio',Plan:'Piano',Journal:'Diario',Progress:'Progressi',Settings:'Impostazioni','Smart Nutrition':'Nutrizione intelligente','Personal Daily Journal':'Diario personale','Progress Analytics':'Analisi dei progressi','Body Mirror':'Specchio del corpo'};
 const sourceText=new WeakMap(),sourceAttrs=new WeakMap();
 function translated(value,lang){const v=String(value);if(lang==='it')return RU_IT[v]||EN_IT[v]||v;return IT_RU[v]||EN_RU[v]||v;}
 function translateNode(node){if(!sourceText.has(node))sourceText.set(node,node.nodeValue);const original=sourceText.get(node);const trimmed=original.trim();if(!trimmed)return;const t=translated(trimmed,currentLang);const next=original.replace(trimmed,t);if(node.nodeValue!==next)node.nodeValue=next;}
